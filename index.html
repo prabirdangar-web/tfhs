@@ -991,8 +991,8 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <label>বিজ্ঞপ্তি লিখুন <span class="meta">(প্রথম লাইন = শিরোনাম, নিচের লাইনগুলো = বিস্তারিত – ঐচ্ছিক)</span>
         <textarea id="qnText" rows="3" placeholder="যেমন: আগামীকাল বিদ্যালয় বন্ধ থাকবে"></textarea></label>
       <div class="row">
-        <label>কবে থেকে<select id="qnFrom"><option value="0">আজ</option><option value="1">আগামীকাল</option><option value="2">পরশু</option></select></label>
-        <label>কতদিন দেখাবে<select id="qnDur"><option value="1">শুধু ওই একদিন</option><option value="2">২ দিন</option><option value="3">৩ দিন</option><option value="7">৭ দিন</option></select></label>
+        <label>কবে থেকে (তারিখ)<input type="date" id="qnFrom"></label>
+        <label>কত তারিখ পর্যন্ত দেখাবে<input type="date" id="qnTo"></label>
         <label>কাদের জন্য<select id="qnFor"><option value="general">সকলের</option><option value="staff">শিক্ষক-কর্মী</option><option value="student">ছাত্রছাত্রী</option></select></label>
       </div>
       <p><button class="btn" id="qnAdd" type="button">✅ এখনই প্রকাশ করুন</button> <span class="meta">PDF / ছবি লাগলে নিচের “Add notice” ব্যবহার করুন।</span></p>
@@ -1638,12 +1638,17 @@ function qnList(){
 $("qnAdd").onclick = () => {
   const lines = $("qnText").value.trim().split(/\r?\n/); const title = (lines.shift()||"").trim();
   if (!title) return toast("বিজ্ঞপ্তি লিখুন");
-  const body = lines.join("\n").trim(); const from = +$("qnFrom").value, dur = +$("qnDur").value;
-  const n = { id:uid(), title, body, link:"", for:$("qnFor").value, date:qPlus(from), upd:Date.now() };
-  if (dur > 1) n.to = qPlus(from + dur - 1);
+  const body = lines.join("\n").trim();
+  const from = $("qnFrom").value || qPlus(0), to = $("qnTo").value || from;
+  if (to < from) return toast("শেষ তারিখ শুরুর তারিখের আগে হতে পারে না");
+  const n = { id:uid(), title, body, link:"", for:$("qnFor").value, date:from, upd:Date.now() };
+  if (to > from) n.to = to;
   D.notices = (D.notices||[]).slice(); D.notices.push(n);
-  $("qnText").value = ""; $("qnFrom").value = "0"; $("qnDur").value = "1"; save(); qnList();
+  $("qnText").value = ""; qnDates(); save(); qnList();
 };
+function qnDates(){ const f = $("qnFrom"), t = $("qnTo"); if (f) f.value = qPlus(0); if (t) t.value = qPlus(0); }
+qnDates();
+$("qnFrom").onchange = () => { const f = $("qnFrom"), t = $("qnTo"); if (f.value && (!t.value || t.value < f.value)) t.value = f.value; };
 $("addR").onclick = async () => {
   const t = $("rTitle").value.trim(); if (!t) return toast("Title is required");
   let pdf; try { pdf = await pdfFrom("rPdf", "rPdfRm"); } catch(e) { return toast(e.message || "PDF upload failed"); }
