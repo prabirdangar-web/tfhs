@@ -843,6 +843,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
         <button role="tab" data-p="gallery" aria-selected="false" style="--c:var(--c-gallery)">🖼️ <span>গ্যালারি</span><i class="cnt" id="cnt-gallery"></i></button>
         <button role="tab" data-p="staff" aria-selected="false" style="--c:var(--c-staff)">👥 <span>শিক্ষক-শিক্ষাকর্মী</span><i class="cnt" id="cnt-staff"></i></button>
         <button role="tab" data-p="mptest" aria-selected="false" style="--c:var(--c-mp)">📅 <span>MP টেস্ট প্রোগ্রাম</span><i class="cnt" id="cnt-mptest"></i></button>
+        <button role="tab" data-p="exams" aria-selected="false" style="--c:#6d28d9">📝 <span>পরীক্ষার রুটিন</span><i class="cnt" id="cnt-exams"></i></button>
         <button role="tab" data-p="regular" aria-selected="false" style="--c:#0f766e">📚 <span>স্থায়ী রুটিন</span><i class="cnt" id="cnt-regular"></i></button>
         <button role="tab" data-p="routine" aria-selected="false" style="--c:var(--c-routine)">🗓️ <span>অস্থায়ী রুটিন</span><i class="cnt" id="cnt-routine"></i></button>
       </div>
@@ -876,6 +877,10 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
 
       <section class="pane" id="p-mptest" role="tabpanel" style="--c:var(--c-mp)" hidden>
         <div id="mpBox"></div>
+      </section>
+
+      <section class="pane" id="p-exams" role="tabpanel" style="--c:#6d28d9" hidden>
+        <div id="exBox"></div>
       </section>
 
       <section class="pane" id="p-regular" role="tabpanel" style="--c:#0f766e" hidden>
@@ -1088,6 +1093,31 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <label>Subject<input id="mpSub" placeholder="Bengali / Santali / English / Mathematics ..."></label>
       <p><button class="btn" id="addMp" type="button">Add exam row</button></p>
       <div id="mpList"></div>
+      <p class="meta" style="margin:10px 0 4px"><b>Public visibility</b> — the programme is over? Hide the whole “MP টেস্ট প্রোগ্রাম” tab from visitors (nothing is deleted; show it again any time).</p>
+      <p><button class="btn alt" id="mpVisBtn" type="button">Hide MP test tab from public</button> <span class="meta" id="mpVisNow"></span></p>
+    </fieldset>
+
+    <fieldset><legend>Exam time table – Summative / Unit Test (add, edit, delete)</legend>
+      <p class="meta" style="margin:0">One entry per exam (e.g. “3rd Summative Evaluation 2026”, “1st Unit Test 2027”). Visitors see it class-wise in the “পরীক্ষার রুটিন” tab. Untick “Show to public” to hide an exam without deleting it.</p>
+      <div class="mpbar"><label style="margin:0;display:flex;gap:6px;align-items:center">Exam<select id="exSel" style="min-width:240px"></select></label>
+        <button class="btn alt" id="exSeed" type="button">⬇ Load “3rd Summative Evaluation 2026” (Class V–IX, from the notice)</button></div>
+      <div class="row"><label>Exam heading<input id="exTitle" placeholder="3rd Summative Evaluation 2026 – Time Table"></label><label>Time<input id="exTime" placeholder="11:00 AM to 2:15 PM"></label></div>
+      <label>Note (optional)<textarea id="exNote" rows="2" placeholder="The examination schedule may change due to unavoidable reasons."></textarea></label>
+      <div class="row"><label>Signed by (optional)<input id="exSign" placeholder="Assistant Headmaster, Taldangra Fulmati High School"></label><label>Notice date<input id="exSignDate" type="date"></label></div>
+      <div class="row"><label>Table 1 heading (optional)<input id="exT1Title" placeholder="Full Marks &amp; Time"></label><label>Table 2 heading (optional)<input id="exT2Title" placeholder="Physical Education (Written)"></label></div>
+      <div class="row"><label>Table 1 – one line each: Class | F.M | Time<textarea id="exT1" rows="5" placeholder="V | 50 | 1 Hour 45 Minute"></textarea></label><label>Table 2 – one line each: Class | F.M | Time<textarea id="exT2" rows="5" placeholder="V | 25 | 50 Minute"></textarea></label></div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exPub" style="width:auto" checked> Show to public</label>
+      <p><button class="btn" id="exSaveD" type="button">Save exam details</button> <button class="btn alt" id="exNew" type="button">➕ New exam</button> <button class="btn alt" id="exDel" type="button">🗑 Delete this exam</button></p>
+      <p class="meta" style="margin:8px 0 0"><b>Add timetable rows</b> (one subject for one or many classes on a date)</p>
+      <div class="row"><label>Date<input id="exDate" type="date"></label><label>Classes (comma separated)<input id="exCls" placeholder="V, VI, VIII, IX"></label></div>
+      <label>Subject<input id="exSub" placeholder="Bengali / English / Mathematics / Computer Literacy ..."></label>
+      <p><button class="btn" id="exAddRow" type="button">Add row(s)</button></p>
+      <details class="more"><summary>Bulk add – paste many lines</summary>
+        <p class="meta" style="margin:4px 0">One line each: <code>01-12-2026 | V, VI, VIII, IX | Bengali</code> (date as dd-mm-yyyy or yyyy-mm-dd)</p>
+        <textarea id="exBulk" rows="5"></textarea>
+        <p><button class="btn alt" id="exBulkBtn" type="button">Add all lines</button></p>
+      </details>
+      <div id="exList"></div>
     </fieldset>
 
     <fieldset><legend>আজকের দিনে – ঐতিহাসিক ঘটনা (প্রতি বছর ওই তারিখে নিজে থেকে দেখাবে)</legend>
@@ -1107,6 +1137,12 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <label>Note under the table (optional – e.g. “১ নভেম্বর থেকে ২৮ ফেব্রুয়ারি পর্যন্ত”)<input id="mnNoteIn"></label>
       <textarea id="mnText" rows="11" style="margin-top:8px"></textarea>
       <p><button class="btn" id="saveMn" type="button">Save morning time table</button> <button class="btn alt" id="defMn" type="button">Load default (from timetable image)</button></p>
+    </fieldset>
+
+    <fieldset><legend>🗂 Public tabs – show / hide (Optional views)</legend>
+      <p class="meta" style="margin:0">Untick a tab to <b>hide it from all visitors</b> (for example “MP টেস্ট প্রোগ্রাম” once the test is over). Nothing is deleted – tick again to bring it back. Admin editing stays available.</p>
+      <div class="chkrow" id="tabVisBox"></div>
+      <p><button class="btn" id="saveTabVis" type="button">Save tab visibility</button></p>
     </fieldset>
 
     <fieldset><legend>👁 Optional views – what visitors see first</legend>
@@ -1420,6 +1456,7 @@ function render(){
   renderCorners();
   renderMorning();
   applyViews();
+  try{ renderExams(); renderExAdmin(); renderTabVisAdmin(); applyTabVis(); }catch(e){ console.error(e); }
   renderAdminLists();
   qnList();
   paneCounts();
@@ -1465,6 +1502,7 @@ $("addFm").onclick = async () => {
   upsert("forms", o, true); ["fmTitle","fmFile","fmLink"].forEach(i => $(i).value = ""); save();
 };
 function showPane(name, scroll){
+  if (D && D.tabVis && D.tabVis[name] === false) name = "notices";
   document.querySelectorAll("#ptabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.p === name));
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.id !== "p-" + name);
   if (scroll) $("ptabs").scrollIntoView({block:"start", behavior:"smooth"});
@@ -3105,6 +3143,140 @@ $("fetchMp").onclick = async () => {
     save();
   } catch(e) { console.error(e); out.textContent = "Fetch failed: " + (e.code || e.message); toast("Fetch failed: " + (e.code || "error")); }
 };
+
+/* ===================== Public tab visibility + Exam time table (Summative / Unit Test) ===================== */
+(function(){ const st=document.createElement("style"); st.textContent=
+ ".exchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.exchips button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:16px;padding:4px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer}.exchips button[aria-pressed=true]{background:#6d28d9;color:#fff;border-color:#6d28d9}"+
+ "table.t.exm{width:100%;font-size:clamp(12px,3.4vw,14px)}table.t.exm th{background:#6d28d9;color:#fff;padding:5px 10px;text-align:left;border:1px solid var(--line)}table.t.exm td{text-align:left!important;font-weight:400!important;white-space:normal}table.t.exm td.dt{font-weight:700!important;background:rgba(109,40,217,.07);vertical-align:middle}table.t.exm td.cl{font-weight:700!important;text-align:center!important;width:60px}"+
+ ".exside{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.exside table{flex:1 1 220px;border-collapse:collapse;font-size:13px;background:var(--card)}.exside th,.exside td{border:1px solid var(--line);padding:3px 8px;text-align:left}.exside th{background:rgba(109,40,217,.12)}"+
+ ".exfm{margin:8px 0;padding:8px 12px;border-left:4px solid #6d28d9;background:rgba(109,40,217,.08);font-weight:600}.exsig{margin-top:12px;text-align:right;font-size:13px}"; document.head.appendChild(st); })();
+
+const PANES = [["notices","📢 বিজ্ঞপ্তি"],["results","🏆 ফলাফল"],["forms","📝 ফর্ম / Forms"],["gallery","🖼️ গ্যালারি"],["staff","👥 শিক্ষক-শিক্ষাকর্মী"],["mptest","📅 MP টেস্ট প্রোগ্রাম"],["exams","📝 পরীক্ষার রুটিন"],["regular","📚 স্থায়ী রুটিন"],["routine","🗓️ অস্থায়ী রুটিন"]];
+const tabHidden = k => !!(D.tabVis && D.tabVis[k] === false);
+function applyTabVis(){
+  PANES.forEach(([k]) => {
+    const b = document.querySelector('#ptabs button[data-p="' + k + '"]'); if (b) b.style.display = tabHidden(k) ? "none" : "";
+    document.querySelectorAll('nav.menu a[href="#' + k + '"]').forEach(a => a.style.display = tabHidden(k) ? "none" : "");
+  });
+  const sel = document.querySelector('#ptabs button[aria-selected="true"]');
+  if (sel && tabHidden(sel.dataset.p)) showPane("notices");
+}
+function renderTabVisAdmin(){
+  const box = $("tabVisBox"); if (box) box.innerHTML = PANES.map(([k,l]) => `<label><input type="checkbox" data-tv="${k}" ${tabHidden(k) ? "" : "checked"}> ${esc(l)}</label>`).join("");
+  const b = $("mpVisBtn"); if (b) { b.textContent = tabHidden("mptest") ? "👁 Show MP test tab to public" : "🙈 Hide MP test tab from public"; $("mpVisNow").textContent = tabHidden("mptest") ? "Currently HIDDEN from visitors." : "Currently visible to visitors."; }
+}
+if ($("saveTabVis")) $("saveTabVis").onclick = () => { const v = {}; document.querySelectorAll("#tabVisBox [data-tv]").forEach(c => { if (!c.checked) v[c.dataset.tv] = false; });
+  if (v.notices === false && !confirm("The Notices tab will also be hidden from visitors. Continue?")) return;
+  D.tabVis = v; save(); };
+if ($("mpVisBtn")) $("mpVisBtn").onclick = () => { const v = {...(D.tabVis || {})}; if (v.mptest === false) delete v.mptest; else v.mptest = false; D.tabVis = v; save(); };
+
+const EX_CLS = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+const exClsN = c => String(c || "").toUpperCase().replace(/CLASS/g, "").replace(/[^IVX]/g, "");
+const exCi = c => { const i = EX_CLS.indexOf(c); return i < 0 ? 99 : i; };
+const exDate = t => { t = String(t || "").trim(); let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if (m) return m[1] + "-" + m[2].padStart(2,"0") + "-" + m[3].padStart(2,"0");
+  m = t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/); return m ? m[3] + "-" + m[2].padStart(2,"0") + "-" + m[1].padStart(2,"0") : ""; };
+const exTbl = txt => String(txt || "").split("\n").map(l => l.split("|").map(x => x.trim())).filter(a => a[0]);
+let EX_SEL = null, EX_CF = "ALL", EXA_ID = "", EXA_FILLED = null;
+const exPublic = () => (D.exams || []).filter(e => e.published !== false);
+
+function exTablesHtml(ex, cf){
+  const mk = (title, txt) => { let rows = exTbl(txt); if (cf !== "ALL") rows = rows.filter(r => exClsN(r[0]) === cf); if (!rows.length) return "";
+    return `<table><tr><th colspan="3">${esc(title)}</th></tr><tr><th>Class</th><th>F.M</th><th>Time</th></tr>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1]||"")}</td><td>${esc(r[2]||"")}</td></tr>`).join("")}</table>`; };
+  const h = mk(ex.t1Title || "Full Marks & Time", ex.t1) + mk(ex.t2Title || "Physical Education (Written)", ex.t2);
+  return h ? `<div class="exside">${h}</div>` : "";
+}
+function exMainHtml(ex, cf){
+  let rows = (ex.rows || []).slice(); if (cf !== "ALL") rows = rows.filter(r => r.cls === cf);
+  rows.sort((a,b) => (a.date||"").localeCompare(b.date||"") || exCi(a.cls) - exCi(b.cls));
+  if (!rows.length) return `<div class="empty">কোনো তথ্য নেই। / No entries.</div>`;
+  if (cf !== "ALL") return `<table class="t exm"><tr><th>তারিখ / Date</th><th>বার / Day</th><th>বিষয় / Subject</th></tr>${rows.map(r => `<tr><td>${fmt(r.date)}</td><td>${esc(dayName(r.date))}</td><td>${esc(r.subject)}</td></tr>`).join("")}</table>`;
+  const by = {}; rows.forEach(r => (by[r.date] = by[r.date] || []).push(r));
+  return `<table class="t exm"><tr><th>তারিখ / Date</th><th>শ্রেণি / Class</th><th>বিষয় / Subject</th></tr>${Object.keys(by).sort().map(d => by[d].map((r,i) =>
+    `<tr>${i === 0 ? `<td class="dt" rowspan="${by[d].length}">${esc(dayName(d))},<br>${fmt(d)}</td>` : ""}<td class="cl">${esc(r.cls)}</td><td>${esc(r.subject)}</td></tr>`).join("")).join("")}</table>`;
+}
+function renderExams(){
+  const box = $("exBox"); if (!box) return;
+  const list = exPublic(), cnt = $("cnt-exams"); if (cnt) cnt.textContent = list.length || "";
+  if (!list.length) { box.innerHTML = `<div class="empty">পরীক্ষার রুটিন শীঘ্রই প্রকাশিত হবে। / Exam time table will be published soon.</div>`; return; }
+  if (!list.some(e => e.id === EX_SEL)) { EX_SEL = list[list.length - 1].id; EX_CF = "ALL"; }
+  const ex = list.find(e => e.id === EX_SEL);
+  const cls = [...new Set((ex.rows || []).map(r => r.cls))].sort((a,b) => exCi(a) - exCi(b));
+  if (EX_CF !== "ALL" && !cls.includes(EX_CF)) EX_CF = "ALL";
+  const fmLine = EX_CF !== "ALL" ? (() => { const r = exTbl(ex.t1).find(x => exClsN(x[0]) === EX_CF); return r ? `<div class="exfm">Class ${esc(EX_CF)} — F.M: ${esc(r[1]||"")} · Time: ${esc(r[2]||"")}</div>` : ""; })() : "";
+  box.innerHTML =
+    (list.length > 1 ? `<div class="exchips" id="exPick">${list.slice().reverse().map(e => `<button type="button" data-ex="${esc(e.id)}" aria-pressed="${e.id === EX_SEL}">${esc(e.short || e.title)}</button>`).join("")}</div>` : "") +
+    `<div class="item"><div><b>${esc(ex.title)}</b>${isFresh(ex) ? " " + NEWT : ""}${ex.time ? `<span class="meta">সময় / Time: ${esc(ex.time)}</span>` : ""}</div><div class="acts"><button class="btn sm" id="exPrint" type="button">🖨 Print</button></div></div>` +
+    `<div class="exchips" id="exCf"><button type="button" data-cf="ALL" aria-pressed="${EX_CF === "ALL"}">সব ক্লাস / All</button>${cls.map(c => `<button type="button" data-cf="${esc(c)}" aria-pressed="${EX_CF === c}">Class ${esc(c)}</button>`).join("")}</div>` +
+    fmLine + exMainHtml(ex, EX_CF) + exTablesHtml(ex, EX_CF) +
+    (ex.note ? `<div class="meta" style="margin-top:8px">● ${esc(ex.note)}</div>` : "") +
+    (ex.signer ? `<div class="exsig"><b>${esc(ex.signer)}</b>${ex.signDate ? "<br>" + fmt(ex.signDate) : ""}</div>` : "");
+  box.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { EX_SEL = b.dataset.ex; EX_CF = "ALL"; renderExams(); });
+  box.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { EX_CF = b.dataset.cf; renderExams(); });
+  $("exPrint").onclick = () => exPrint(ex, EX_CF);
+}
+function exPrint(ex, cf){
+  const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print");
+  const css = "body{font:13px Arial,sans-serif;margin:14px;color:#000}h2,h3{text-align:center;margin:2px 0}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #222;padding:5px 8px;text-align:left}th{background:#e5e7eb}td.cl{text-align:center;font-weight:700}td.dt{font-weight:700}.exside{display:flex;gap:14px}.exside table{width:auto;flex:1}.sg{margin-top:26px;text-align:right}@page{size:A4 portrait;margin:10mm}";
+  w.document.write("<!doctype html><meta charset='utf-8'><title>" + esc(ex.title) + "</title><style>" + css + "</style><h2>তালডাংরা ফুলমতি উচ্চ বিদ্যালয় (উ.মা.)</h2><h2 style='font-size:15px'>TALDANGRA FULMATI HIGH SCHOOL (H.S.)</h2><h3>" + esc(ex.title) + (cf !== "ALL" ? " — Class " + esc(cf) : "") + "</h3>" + (ex.time ? "<div style='text-align:center'>Time: " + esc(ex.time) + "</div>" : "") +
+    exMainHtml(ex, cf).replace(/class="t exm"/, "") + exTablesHtml(ex, cf) + (ex.note ? "<p>● " + esc(ex.note) + "</p>" : "") + (ex.signer ? "<div class='sg'><b>" + esc(ex.signer) + "</b>" + (ex.signDate ? "<br>" + fmt(ex.signDate) : "") + "</div>" : "") + "<script>onload=function(){print()}<\/script>");
+  w.document.close();
+}
+
+/* ---- admin ---- */
+const exaCur = () => (D.exams || []).find(e => e.id === EXA_ID);
+function fillEx(){ const e = exaCur() || {};
+  $("exTitle").value = e.title || ""; $("exTime").value = e.time || ""; $("exNote").value = e.note || ""; $("exSign").value = e.signer || ""; $("exSignDate").value = e.signDate || "";
+  $("exT1Title").value = e.t1Title || ""; $("exT2Title").value = e.t2Title || ""; $("exT1").value = e.t1 || ""; $("exT2").value = e.t2 || ""; $("exPub").checked = e.published !== false; EXA_FILLED = EXA_ID; }
+function renderExAdmin(){
+  const sel = $("exSel"); if (!sel) return;
+  const list = D.exams || [];
+  if (EXA_ID && !list.some(e => e.id === EXA_ID)) EXA_ID = "";
+  sel.innerHTML = `<option value="">— New exam —</option>` + list.map(e => `<option value="${esc(e.id)}"${e.id === EXA_ID ? " selected" : ""}>${esc(e.title)}${e.published === false ? " (hidden)" : ""}</option>`).join("");
+  if (EXA_FILLED !== EXA_ID) fillEx();
+  const e = exaCur(), box = $("exList");
+  if (!e) { box.innerHTML = `<div class="meta">Select an exam (or save a new one) to add and edit its timetable rows.</div>`; return; }
+  const rows = (e.rows || []).slice().sort((a,b) => (a.date||"").localeCompare(b.date||"") || exCi(a.cls) - exCi(b.cls));
+  box.innerHTML = `<div class="adm-cnt">${rows.length} row(s)</div>` + rows.map(r => `<div class="item"><div><b>${esc(r.subject)}</b><span class="meta">Class ${esc(r.cls)} · ${fmt(r.date)} ${esc(dayName(r.date))}</span></div><button class="btn alt sm" data-exedit="${esc(r.id)}">✏️ Edit</button><button class="btn alt sm" data-exdel="${esc(r.id)}">🗑 Delete</button></div>`).join("");
+}
+const exSaveList = list => { D.exams = list; save(); };
+$("exSel").onchange = () => { EXA_ID = $("exSel").value; fillEx(); renderExAdmin(); };
+$("exNew").onclick = () => { EXA_ID = ""; $("exSel").value = ""; fillEx(); };
+$("exSaveD").onclick = () => {
+  const title = $("exTitle").value.trim(); if (!title) return toast("Exam heading is required");
+  const list = (D.exams || []).slice(), old = list.find(e => e.id === EXA_ID);
+  const o = {...(old || {id: uid(), rows: []}), title, time: $("exTime").value.trim(), note: $("exNote").value.trim(), signer: $("exSign").value.trim(), signDate: $("exSignDate").value,
+    t1Title: $("exT1Title").value.trim(), t2Title: $("exT2Title").value.trim(), t1: $("exT1").value.trim(), t2: $("exT2").value.trim(), published: $("exPub").checked, upd: Date.now()};
+  if (old) list[list.indexOf(old)] = o; else list.push(o);
+  EXA_ID = o.id; EXA_FILLED = o.id; exSaveList(list); };
+$("exDel").onclick = () => { const e = exaCur(); if (!e) return toast("Select an exam first"); if (!confirm("Delete the whole exam time table “" + e.title + "”?")) return;
+  EXA_ID = ""; exSaveList((D.exams || []).filter(x => x.id !== e.id)); };
+function exAddRows(items){ const e = exaCur(); if (!e) return toast("Save the exam details first, then add rows"); let n = 0;
+  const rows = (e.rows || []).slice(); items.forEach(it => it.cls.forEach(c => { rows.push({id: uid() + (n++), date: it.date, cls: c, subject: it.subject}); }));
+  if (!n) return toast("Nothing to add"); const list = (D.exams || []).map(x => x.id === e.id ? {...x, rows, upd: Date.now()} : x); exSaveList(list); toast(n + " row(s) added"); }
+$("exAddRow").onclick = () => { const date = $("exDate").value, sub = $("exSub").value.trim(), cls = $("exCls").value.split(/[,\s]+/).map(exClsN).filter(Boolean);
+  if (!date || !sub || !cls.length) return toast("Date, classes and subject are required"); exAddRows([{date, cls, subject: sub}]); $("exSub").value = ""; };
+$("exBulkBtn").onclick = () => { const items = [], bad = [];
+  $("exBulk").value.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => { const a = l.split("|").map(x => x.trim()), d = exDate(a[0]), cls = String(a[1] || "").split(/[,\s]+/).map(exClsN).filter(Boolean);
+    if (d && cls.length && a[2]) items.push({date: d, cls, subject: a[2]}); else bad.push(l); });
+  if (bad.length) return toast("Check line: " + bad[0].slice(0, 40)); exAddRows(items); $("exBulk").value = ""; };
+$("exList").onclick = e => { const x = exaCur(); if (!x) return; const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.exedit) { const row = (x.rows || []).find(r => r.id === b.dataset.exedit); if (!row) return;
+    editModal("Edit timetable row", [{k:"subject",l:"Subject",req:1},{k:"cls",l:"Class (e.g. VIII)",req:1},{k:"date",l:"Date",t:"date",req:1}], row, v => { const c = exClsN(v.cls); if (!c) return toast("Invalid class");
+      exSaveList((D.exams || []).map(z => z.id === x.id ? {...z, upd: Date.now(), rows: z.rows.map(r => r.id === row.id ? {...r, subject: v.subject, cls: c, date: v.date} : r)} : z)); }); }
+  if (b.dataset.exdel) { if (!confirm("Delete this row?")) return; exSaveList((D.exams || []).map(z => z.id === x.id ? {...z, upd: Date.now(), rows: z.rows.filter(r => r.id !== b.dataset.exdel)} : z)); } };
+const EX_SEED = [["2026-12-01","V,VI,VIII,IX","Bengali"],["2026-12-02","VI,VIII,IX","English"],["2026-12-02","VII","Bengali"],["2026-12-03","V,VII","English"],["2026-12-03","VIII","History"],
+ ["2026-12-04","VI,VII,IX","History"],["2026-12-04","VIII","Geography"],["2026-12-05","V","Paribesh"],["2026-12-05","VI,IX","Geography"],["2026-12-05","VII","Science"],["2026-12-07","V,VI,VII,VIII","Mathematics"],
+ ["2026-12-08","VI","Science"],["2026-12-08","VII,VIII","Sanskrit"],["2026-12-08","IX","Mathematics"],["2026-12-09","V","Health & Phy.Education"],["2026-12-09","VII","Geography"],["2026-12-09","VIII","Science"],["2026-12-09","IX","Phy. Science"],
+ ["2026-12-10","VI,VII,VIII","Health & Phy.Education"],["2026-12-10","IX","Life Science"],["2026-12-11","V,VI","Phy.Education (Practical)"],["2026-12-11","VII,VIII","Work Education"],
+ ["2026-12-12","V,VI","Work Education"],["2026-12-12","VII,VIII","Phy.Education (Practical)"],["2026-12-14","V,VI,VII,VIII,IX","Computer Literacy"]];
+$("exSeed").onclick = () => { const title = "3rd Summative Evaluation 2026 – Time Table";
+  if ((D.exams || []).some(e => e.title === title) && !confirm("This exam already exists. Add another copy?")) return;
+  const rows = []; let n = 0; EX_SEED.forEach(([d, c, sub]) => c.split(",").forEach(k => rows.push({id: uid() + (n++), date: d, cls: k, subject: sub})));
+  const o = {id: uid(), title, short: "3rd Summative 2026", time: "11:00 AM to 2:15 PM", note: "The examination schedule may change due to unavoidable reasons.", signer: "Assistant Headmaster, Taldangra Fulmati High School, P.O.-Taldangra, Dist.-Bankura", signDate: "2026-11-17",
+    t1Title: "Full Marks & Time", t1: "V | 50 | 1 Hour 45 Minute\nVI | 70 | 2 Hour 30 Minute\nVII | 70 | 2 Hour 30 Minute\nVIII | 70 | 2 Hour 30 Minute\nIX | 90 | 3 Hour 15 Minute",
+    t2Title: "Physical Education (Written)", t2: "V | 25 | 50 Minute\nVI | 35 | 1 Hour 15 Minute\nVII | 35 | 1 Hour 15 Minute\nVIII | 35 | 1 Hour 15 Minute", published: true, rows, upd: Date.now()};
+  EXA_ID = o.id; EXA_FILLED = null; exSaveList([...(D.exams || []), o]); };
+
 /* click-to-enlarge for posters */
 document.addEventListener("click", e => { const im = e.target.closest && e.target.closest("img.zoom"); if (!im) return;
   $("lb").querySelector("img").src = im.src; $("lb").hidden = false; });
@@ -3483,7 +3655,7 @@ setInterval(() => { try { renderRtDay(); } catch(e) {} }, 60000);
     });
     (typeof D!=="undefined"&&D.events||[]).forEach(e=>{if(e.date)add(V,e.date,e.title||e.name||"Event")});
     /* Class X Test Exam (MP programme) - shown to every visitor */
-    ((typeof D!=="undefined"&&(D.mpTest||{}).rows)||[]).forEach(r=>{
+    ((typeof D!=="undefined"&&!(D.tabVis&&D.tabVis.mptest===false)&&(D.mpTest||{}).rows)||[]).forEach(r=>{
       if(!r.date)return;
       add(X,r.date,"Class X Test Exam: "+(r.subject||"")+(r.time?" ("+String(r.time).replace(/\s*([–-])\s*/g,"$1")+")":""));
     });
@@ -4037,7 +4209,7 @@ document.addEventListener('fbdone',function(){setTimeout(close,3000)})})();
   var G=[
    ["dash","📊","Dashboard",/^\u0000$/],
    ["home","🏠","Home",/ticker|^Admission|Hover notice|Pop-up|Result &|remarks/i],
-   ["notice","📢","Notices",/Add notice|WhatsApp|MP \(SE\)|আজকের দিনে/i],
+   ["notice","📢","Notices",/Add notice|WhatsApp|MP \(SE\)|Exam time table|আজকের দিনে/i],
    ["result","🎓","Results",/Add result|Gallery/i],
    ["staff","👥","Staff",/Teacher|MDM/i],
    ["perm","📚","Permanent",/Permanent routine/i],
