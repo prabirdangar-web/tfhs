@@ -995,7 +995,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
         <label>কত তারিখ পর্যন্ত দেখাবে<input type="date" id="qnTo"></label>
         <label>কাদের জন্য<select id="qnFor"><option value="general">সকলের</option><option value="staff">শিক্ষক-কর্মী</option><option value="student">ছাত্রছাত্রী</option></select></label>
       </div>
-      <p><button class="btn" id="qnAdd" type="button">✅ এখনই প্রকাশ করুন</button> <span class="meta">PDF / ছবি লাগলে নিচের “Add notice” ব্যবহার করুন।</span></p>
+      <p><button class="btn" id="qnAdd" type="button">✅ এখনই প্রকাশ করুন</button> <button class="btn alt" id="qnCancel" type="button" style="display:none">✖ বাতিল</button> <span class="meta">PDF / ছবি লাগলে নিচের “Add notice” ব্যবহার করুন।</span></p>
       <div id="qnList"></div>
     </fieldset>
 
@@ -1266,6 +1266,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <div class="ce-sw" id="ceSw" aria-label="Quick colours"></div>
       <label>Note (optional – shown when the date is tapped)<input id="ceNote" placeholder="সময় / স্থান / বিস্তারিত"></label>
       <div>Preview: <span class="ce-prev" id="cePrev">Event</span></div>
+      <p><button class="btn alt" id="ceSumm" type="button">📝 Add "3rd Summative Evaluation 2026" (1–14 Dec)</button></p>
       <p><button class="btn" id="ceAdd" type="button">Add event</button> <button class="btn alt" id="ceCancel" type="button" style="display:none">Cancel edit</button></p>
       <div id="ceList"></div>
     </fieldset>
@@ -1625,12 +1626,19 @@ $("osGo").onclick = async () => {
 /* ---- quick "today's notice" box ---- */
 const qIso = d => new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const qPlus = n => { const d = new Date(); d.setDate(d.getDate()+n); return qIso(d); };
+let QN_EDIT = null;
 function qnList(){
   const box = $("qnList"); if (!box) return; const t = qIso(new Date());
   const ns = (D.notices||[]).filter(n => (n.date||"") <= t && (n.to||n.date||"") >= t);
   box.innerHTML = ns.length ? '<p class="meta" style="margin:8px 0 4px"><b>এখন সাইটে দেখাচ্ছে:</b></p>' + ns.map(n =>
-    `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #8883;padding:4px 0"><span>${esc(n.title)}${n.to&&n.to>n.date?` <span class="meta">(${esc(n.date)} → ${esc(n.to)})</span>`:""}</span><button class="btn alt sm" type="button" data-qdel="${esc(n.id)}">✖ সরান</button></div>`).join("")
+    `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #8883;padding:4px 0"><span>${esc(n.title)}${n.to&&n.to>n.date?` <span class="meta">(${esc(n.date)} → ${esc(n.to)})</span>`:""}</span><span style="white-space:nowrap"><button class="btn alt sm" type="button" data-qedit="${esc(n.id)}">✏️ Edit</button> <button class="btn alt sm" type="button" data-qdel="${esc(n.id)}">✖ সরান</button></span></div>`).join("")
     : '<p class="meta" style="margin:8px 0 0">আজ কোনো বিজ্ঞপ্তি প্রকাশিত নেই।</p>';
+  box.querySelectorAll("[data-qedit]").forEach(b => b.onclick = () => {
+    const n = (D.notices||[]).find(x => x.id === b.dataset.qedit); if (!n) return;
+    QN_EDIT = n.id; $("qnText").value = n.title + (n.body ? "\n" + n.body : "");
+    $("qnFrom").value = n.date || qPlus(0); $("qnTo").value = n.to || n.date || qPlus(0); $("qnFor").value = n.for || "general";
+    $("qnAdd").textContent = "💾 পরিবর্তন সংরক্ষণ করুন"; $("qnCancel").style.display = "";
+    $("qnText").scrollIntoView({block:"center"}); $("qnText").focus(); });
   box.querySelectorAll("[data-qdel]").forEach(b => b.onclick = () => {
     if (!confirm("এই বিজ্ঞপ্তিটি মুছে ফেলবেন?")) return;
     D.notices = (D.notices||[]).filter(x => x.id !== b.dataset.qdel); save(); });
@@ -1641,11 +1649,19 @@ $("qnAdd").onclick = () => {
   const body = lines.join("\n").trim();
   const from = $("qnFrom").value || qPlus(0), to = $("qnTo").value || from;
   if (to < from) return toast("শেষ তারিখ শুরুর তারিখের আগে হতে পারে না");
+  if (QN_EDIT) {
+    const o = (D.notices||[]).find(x => x.id === QN_EDIT);
+    if (o) { o.title = title; o.body = body; o.for = $("qnFor").value; o.date = from; if (to > from) o.to = to; else delete o.to; o.upd = Date.now();
+      D.notices = (D.notices||[]).slice(); qnReset(); save(); qnList(); return toast("পরিবর্তন সংরক্ষিত হয়েছে"); }
+    QN_EDIT = null;
+  }
   const n = { id:uid(), title, body, link:"", for:$("qnFor").value, date:from, upd:Date.now() };
   if (to > from) n.to = to;
   D.notices = (D.notices||[]).slice(); D.notices.push(n);
-  $("qnText").value = ""; qnDates(); save(); qnList();
+  qnReset(); save(); qnList();
 };
+function qnReset(){ QN_EDIT = null; $("qnText").value = ""; qnDates(); $("qnAdd").textContent = "✅ এখনই প্রকাশ করুন"; $("qnCancel").style.display = "none"; }
+$("qnCancel").onclick = qnReset;
 function qnDates(){ const f = $("qnFrom"), t = $("qnTo"); if (f) f.value = qPlus(0); if (t) t.value = qPlus(0); }
 qnDates();
 $("qnFrom").onchange = () => { const f = $("qnFrom"), t = $("qnTo"); if (f.value && (!t.value || t.value < f.value)) t.value = f.value; };
@@ -1696,9 +1712,9 @@ function editModal(title, fields, obj, done){
 function renderAdminLists(){
   for (const [k, id] of Object.entries(LISTS)){
     const rows = eff(k).slice().reverse().map(x => `<div class="item"><div><b>${k==="calEvents"?`<i class="cesw" style="background:${esc(x.color||"#1f9d4a")}"></i>`:""}${esc(x.title||x.caption||x.name||x.label||(isData(x.url)?"Uploaded photo":x.url))}</b>
-      <span class="meta">${esc((x.unit==="voc"?"VOC "+(x.level||"")+" · "+(x.eng||"")+" · ":(x.stype?stypeLabel(x.stype)+" · ":""))+(x.post||x.time||(x.cat?catLabel(x.cat)+(x.vis==="admin"?" · admin only":""):"")))} ${fmt(x.date)}${k==="calEvents"?(x.to&&x.to>x.date?" → "+fmt(x.to):"")+" · "+esc(window.ceType(x.type)[2]):""}${x.pdf?" · 📄 PDF":""}${k==="staff"&&x.mobile?" · 📞 "+esc(x.mobile)+(x.showMob?" (public)":" (private)"):""}</span></div>
+      <span class="meta">${esc((x.unit==="voc"?"VOC "+(x.level||"")+" · "+(x.eng||"")+" · ":(x.stype?stypeLabel(x.stype)+" · ":""))+(x.post||x.time||(x.cat?catLabel(x.cat)+(x.vis==="admin"?" · admin only":""):"")))} ${fmt(x.date)}${k==="calEvents"?(x.to&&x.to>x.date?" → "+fmt(x.to):"")+" · "+esc(window.ceType(x.type)[2]):""}${k==="calEvents"&&x.hide?" · 🙈 hidden from public":""}${x.pdf?" · 📄 PDF":""}${k==="staff"&&x.mobile?" · 📞 "+esc(x.mobile)+(x.showMob?" (public)":" (private)"):""}</span></div>
       ${k==="staff"?photoPicker(x):""}
-      ${EDITABLE.includes(k)?`<button class="btn alt sm" data-edit="${x.id}" data-ek="${k}">✏️ Edit</button>`:""}<button class="btn alt sm" data-k="${k}" data-id="${x.id}">🗑 Delete</button></div>`);
+      ${k==="calEvents"?`<button class="btn alt sm" data-hide="${x.id}">${x.hide?"👁 Show":"🙈 Hide"}</button>`:""}${EDITABLE.includes(k)?`<button class="btn alt sm" data-edit="${x.id}" data-ek="${k}">✏️ Edit</button>`:""}<button class="btn alt sm" data-k="${k}" data-id="${x.id}">🗑 Delete</button></div>`);
     const lim = ADM_ALL[k] ? rows.length : ADM_LIM;
     let h = rows.slice(0, lim).join("");
     if (rows.length > ADM_LIM) h += `<button type="button" class="btn sm adm-more" data-more="${k}">${ADM_ALL[k] ? "▴ Show less" : "▾ View all (" + rows.length + ")"}</button>`;
@@ -1706,6 +1722,8 @@ function renderAdminLists(){
     $(id).innerHTML = h;
   }
   document.querySelectorAll("#panel [data-more]").forEach(b => b.onclick = () => { ADM_ALL[b.dataset.more] = !ADM_ALL[b.dataset.more]; renderAdminLists(); });
+  document.querySelectorAll("#panel [data-hide]").forEach(b => b.onclick = () => {
+    D.calEvents = eff("calEvents").map(x => x.id === b.dataset.hide ? {...x, hide:!x.hide, upd:Date.now()} : x); save(); });
   document.querySelectorAll("#panel [data-id]").forEach(b => b.onclick = () => {
     if (!confirm("Delete this item?")) return;
     D[b.dataset.k] = eff(b.dataset.k).filter(x => x.id !== b.dataset.id); save();
@@ -2906,7 +2924,7 @@ function renderToday(){
   const ns = (D.notices||[]).filter(n => n.date <= t && (n.to || n.date) >= t);
   const hol = (D.holidays||[]).filter(h => !h.obs && h.date <= t && (h.to || h.date) >= t);
   const evs = eventsFor(md);
-  const ceT = (D.calEvents||[]).filter(e => e.date <= t && (e.to||e.date) >= t);
+  const ceT = (D.calEvents||[]).filter(e => !e.hide && e.date <= t && (e.to||e.date) >= t);
   const cHtml = ceT.map(e => { const c = esc(e.color||"#1f9d4a"); return `<div style="margin:4px 0;padding:6px 9px;border-left:5px solid ${c};background:color-mix(in srgb,${c} 14%,var(--card));border-radius:0 6px 6px 0;font-weight:600">${window.ceType(e.type)[1]} ${esc(e.title)}${e.note?` <span class="meta">— ${esc(e.note)}</span>`:""}</div>`; }).join("");
   const nHtml = ns.length ? ns.map(n => `<div class="tn"><b>${esc(n.title)}</b> <a href="#notices-top" class="btn sm" data-goto="notices">বিস্তারিত / Details ↓</a></div>`).join("")
     : `<div class="none">আজ নতুন কোনো বিজ্ঞপ্তি নেই।</div>`;
@@ -2946,6 +2964,11 @@ $("ceAdd").onclick = () => { const d = $("ceDate").value, to = $("ceTo").value, 
   else addTo("calEvents", v);
   ceReset(); };
 $("ceType").value = "other"; $("ceColor").value = window.ceType("other")[3]; cePreview();
+$("ceSumm").onclick = () => {
+  const t = "৩য় সামেটিভ মূল্যায়ন ২০২৬ (পঞ্চম–নবম শ্রেণি)";
+  if ((D.calEvents||[]).some(z => z.date === "2026-12-01" && z.type === "exam")) return toast("এই পরীক্ষা ক্যালেন্ডারে আগেই আছে");
+  addTo("calEvents", {date:"2026-12-01", to:"2026-12-14", title:t, type:"exam", color:window.ceType("exam")[3], note:"প্রতিদিন বেলা ১১টা থেকে ২:১৫ পর্যন্ত / 11:00 AM to 2:15 PM"});
+  toast("ক্যালেন্ডারে যোগ হয়েছে: ১–১৪ ডিসেম্বর ২০২৬"); };
 
 /* ---------- সময়সূচি ও MDM তদারকি রোস্টার ---------- */
 const DAYS_BN = ["সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"];
@@ -3665,7 +3688,7 @@ setInterval(() => { try { renderRtDay(); } catch(e) {} }, 60000);
       add(X,r.date,"Class X Test Exam: "+(r.subject||"")+(r.time?" ("+String(r.time).replace(/\s*([–-])\s*/g,"$1")+")":""));
     });
     const CE={};
-    (typeof D!=="undefined"&&D.calEvents||[]).forEach(e=>{
+    (typeof D!=="undefined"&&D.calEvents||[]).filter(e=>!e.hide).forEach(e=>{
       if(!e.date)return;
       const end=e.to&&e.to>e.date?e.to:e.date;
       for(let d=parse(e.date),z=parse(end),n=0;d<=z&&n<370;d=new Date(d.getTime()+864e5),n++){const k=toIso(d);(CE[k]=CE[k]||[]).push(e)}
@@ -3717,7 +3740,7 @@ setInterval(() => { try { renderRtDay(); } catch(e) {} }, 60000);
     });
     rows.sort((a,b)=>a[0].localeCompare(b[0]));
     $("calMonthList").innerHTML=rows.length?`<b style="font-size:12.5px;color:var(--mar)">এই মাসের ছুটি / Holidays this month</b>`+rows.map(r=>`<div><span>${E(r[1])}</span><span>${E(r[2])}</span></div>`).join(""):`<span class="meta">এই মাসে কোনো ছুটি তালিকাভুক্ত নেই।</span>`;
-    const mEnd=pre+"31",mStart=pre+"01",evs=(typeof D!=="undefined"&&D.calEvents||[]).filter(e=>e.date&&e.date<=mEnd&&(e.to&&e.to>e.date?e.to:e.date)>=mStart).sort((a,b)=>a.date.localeCompare(b.date));
+    const mEnd=pre+"31",mStart=pre+"01",evs=(typeof D!=="undefined"&&D.calEvents||[]).filter(e=>!e.hide&&e.date&&e.date<=mEnd&&(e.to&&e.to>e.date?e.to:e.date)>=mStart).sort((a,b)=>a.date.localeCompare(b.date));
     if(evs.length)$("calMonthList").innerHTML+=`<b style="font-size:12.5px;color:var(--mar);display:block;margin-top:8px">এই মাসের ইভেন্ট / Events this month</b>`+evs.map(e=>`<div class="cev"><span><i style="color:${E(e.color||"#1f9d4a")}">●</i>${E(window.ceType(e.type)[1]+" "+e.title)}</span><span>${E(e.to&&e.to>e.date?fmtShort(e.date)+" – "+fmtShort(e.to):fmtShort(e.date))}</span></div>`).join("");
   }
   const fmtShort=s=>parse(s).toLocaleDateString("en-GB",{day:"2-digit",month:"short",timeZone:"UTC"});
