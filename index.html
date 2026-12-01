@@ -1269,6 +1269,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <label>Note (optional – shown when the date is tapped)<input id="ceNote" placeholder="সময় / স্থান / বিস্তারিত"></label>
       <div>Preview: <span class="ce-prev" id="cePrev">Event</span></div>
       <p><button class="btn alt" id="ceSumm" type="button">📝 Example: fill 3rd Summative 2026 (Sundays off)</button></p>
+      <p><button class="btn" id="ceNotice26" type="button">📅 Add ALL events of Notice 01-12-2026 to public calendar (one click)</button> <span class="meta">MP / XII form fill-up, V–IX results, promotion &amp; new admission – no duplicates if pressed twice.</span></p>
       <p><button class="btn" id="ceAdd" type="button">Add event</button> <button class="btn alt" id="ceCancel" type="button" style="display:none">Cancel edit</button></p>
       <div id="ceList"></div>
     </fieldset>
@@ -2979,6 +2980,36 @@ $("ceAdd").onclick = () => { let d = $("ceDate").value, to = $("ceTo").value; co
   if (CE_EDIT){ const o = (D.calEvents||[]).find(z => z.id === CE_EDIT); if (o){ Object.assign(o, v); o.upd = Date.now(); save(); } }
   else addTo("calEvents", v);
   ceReset(); };
+/* one-click: all events of the 01-12-2026 notice -> public school calendar (fixed ids, so no duplicates) */
+$("ceNotice26").onclick = () => {
+  const T = "ফর্ম ফিল-আপ", FU = "দ্বাদশ শ্রেণি (৪র্থ সেমিস্টার) " + T;
+  const L = [
+    ["n26-mp-up","10/12/2026","মাধ্যমিক টেস্ট (MP Test) – নম্বর আপলোড","exam",""],
+    ["n26-mp-res","12/12/2026","মাধ্যমিক টেস্ট (MP Test) – ফলাফল প্রকাশ","result",""],
+    ["n26-mp-form","14/12/2026, 15/12/2026","মাধ্যমিক (MP) "+T,"admission","দায়িত্বে: শ্রী কান্তি মল্ল ও শ্রী তুহিন বাবু"],
+    ["n26-xii-b","03/12/2026, 05/12/2026, 08/12/2026",FU+" – ছাত্র (Boys)","admission","দায়িত্বে: শ্রী কান্তি মল্ল ও শ্রী তুহিন বাবু"],
+    ["n26-xii-g","04/12/2026, 07/12/2026, 09/12/2026",FU+" – ছাত্রী (Girls)","admission","দায়িত্বে: শ্রী কান্তি মল্ল ও শ্রী তুহিন বাবু"],
+    ["n26-sub","18/12/2026","পঞ্চম–নবম (৩য় সামেটিভ): মূল্যায়িত উত্তরপত্র জমার শেষ দিন","exam",""],
+    ["n26-show","19/12/2026","পঞ্চম–নবম: ছাত্রছাত্রীদের উত্তরপত্র দেখানো","exam",""],
+    ["n26-final","22/12/2026","পঞ্চম–নবম: চূড়ান্ত ফলাফল প্রকাশ","result",""],
+    ["n26-p9","24/12/2026","ভর্তি (পুরনো ছাত্রছাত্রী): নবম → দশম শ্রেণি","admission",""],
+    ["n26-p8","28/12/2026","ভর্তি (পুরনো ছাত্রছাত্রী): অষ্টম → নবম শ্রেণি","admission",""],
+    ["n26-p7","29/12/2026","ভর্তি (পুরনো ছাত্রছাত্রী): সপ্তম → অষ্টম শ্রেণি","admission",""],
+    ["n26-p6","30/12/2026","ভর্তি (পুরনো ছাত্রছাত্রী): ষষ্ঠ → সপ্তম ও পঞ্চম → ষষ্ঠ শ্রেণি","admission",""],
+    ["n26-a5","04/01/2027","নতুন ভর্তি ২০২৭: পঞ্চম শ্রেণি","admission",""],
+    ["n26-a6","05/01/2027","নতুন ভর্তি ২০২৭: ষষ্ঠ শ্রেণি","admission",""],
+    ["n26-a9","06/01/2027","নতুন ভর্তি ২০২৭: নবম শ্রেণি","admission",""],
+    ["n26-aall","07/01/2027","নতুন ভর্তি ২০২৭: সকল শ্রেণি","admission",""]
+  ];
+  const cur = eff("calEvents").slice(), have = new Set(cur.map(x => x.id)); let n = 0;
+  L.forEach(([id, dt, title, type, note]) => {
+    if (have.has(id)) return;
+    const days = ceExpand(dt, "", "", false); if (!days.length) return;
+    cur.push({id, date:days[0], to:days.length > 1 ? days[days.length-1] : "", title, type, color:window.ceType(type)[3], note, days, dtext:dt, noSun:false, upd:Date.now()}); n++;
+  });
+  if (!n) return toast("সব ইভেন্ট আগেই যোগ করা আছে / Already added");
+  D.calEvents = cur; save(); toast(n + " টি ইভেন্ট ক্যালেন্ডারে যোগ হচ্ছে… / adding " + n + " events");
+};
 $("ceType").value = "other"; $("ceColor").value = window.ceType("other")[3]; cePreview();
 $("ceSumm").onclick = () => { ceReset();
   $("ceTitle").value = "৩য় সামেটিভ মূল্যায়ন ২০২৬ (পঞ্চম–নবম শ্রেণি)"; $("ceType").value = "exam"; $("ceColor").value = window.ceType("exam")[3];
