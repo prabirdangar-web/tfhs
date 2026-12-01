@@ -1263,13 +1263,14 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <div class="row"><label>From date<input id="ceDate" type="date"></label><label>To date (blank = one day)<input id="ceTo" type="date"></label></div>
       <label>Exact dates / ranges (optional – overrides From/To) <span class="meta">e.g. 01/12/2026-05/12/2026, 07/12/2026-12/12/2026, 14/12/2026</span><input id="ceDays" placeholder="01/12/2026-05/12/2026, 07/12/2026-12/12/2026, 14/12/2026"></label>
       <label class="chk"><input type="checkbox" id="ceNoSun" style="width:auto"> রবিবার বাদ দিন / Skip Sundays</label>
+      <label class="chk"><input type="checkbox" id="ceTick" style="width:auto"> 🔔 প্রথম পাতার ticker-এ জ্বলজ্বল করে দেখান – শেষ তারিখ পর্যন্ত (৭ দিন আগে থেকে) / Blink on opening page until the final date</label>
       <label>Event title<input id="ceTitle" placeholder="যেমন: বার্ষিক ক্রীড়া প্রতিযোগিতা"></label>
       <div class="row"><label>Type<select id="ceType"></select></label><label>Colour<input id="ceColor" type="color" value="#1f9d4a"></label></div>
       <div class="ce-sw" id="ceSw" aria-label="Quick colours"></div>
       <label>Note (optional – shown when the date is tapped)<input id="ceNote" placeholder="সময় / স্থান / বিস্তারিত"></label>
       <div>Preview: <span class="ce-prev" id="cePrev">Event</span></div>
       <p><button class="btn alt" id="ceSumm" type="button">📝 Example: fill 3rd Summative 2026 (Sundays off)</button></p>
-      <p><button class="btn" id="ceNotice26" type="button">📅 Add ALL events of Notice 01-12-2026 to public calendar (one click)</button> <span class="meta">MP / XII form fill-up, V–IX results, promotion &amp; new admission – no duplicates if pressed twice.</span></p>
+      <p><button class="btn" id="ceNotice26" type="button">📅 Add ALL events of Notice 01-12-2026 to public calendar (one click)</button> <span class="meta">MP / XII form fill-up, V–IX results, promotion &amp; new admission – they also blink in the top ticker on the opening page until each final date, then disappear automatically.</span></p>
       <p><button class="btn" id="ceAdd" type="button">Add event</button> <button class="btn alt" id="ceCancel" type="button" style="display:none">Cancel edit</button></p>
       <div id="ceList"></div>
     </fieldset>
@@ -1410,8 +1411,22 @@ $("clrAdmRem").onclick = () => { D.admRem = null; save(); };
 /* ---------- Top ticker: one message per line; several lines rotate every few seconds ---------- */
 const tkItems = () => String(D.ticker || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 let TK_SIG = "", TK_I = 0, TK_T = null, TK_HOLD = false;
+/* calendar events marked "blink on opening page": shown in the top ticker from 7 days before the first date until the final date is over, then vanish by themselves */
+function tkAuto(){
+  const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,10), out = [];
+  const bn = x => String(x).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]), f = d => bn(d.slice(8,10) + "-" + d.slice(5,7) + "-" + d.slice(0,4));
+  (D.calEvents || []).filter(e => e.tick && !e.hide && e.date).forEach(e => {
+    const dd = Array.isArray(e.days) && e.days.length ? e.days.slice().sort() : [e.date, e.to && e.to > e.date ? e.to : e.date];
+    const first = dd[0], last = dd[dd.length - 1], from = new Date(new Date(first + "T00:00:00Z").getTime() - 7 * 864e5).toISOString().slice(0,10);
+    if (t < from || t > last) return;
+    const when = dd.length === 1 || first === last ? f(first) : dd.length <= 3 ? dd.map(f).join(", ") : f(first) + " থেকে " + f(last);
+    out.push("📅 " + window.ceType(e.type)[1] + " " + e.title + " — " + when + (t >= first && t <= last ? " (চলছে / ongoing)" : ""));
+  });
+  return out;
+}
+setInterval(() => { try { tickerSet(); } catch(e){} }, 300000);
 function tickerSet(){
-  const el = $("ticker"), it = tkItems(), sig = it.join("\n");
+  const el = $("ticker"), it = tkItems().concat(tkAuto()), sig = it.join("\n");
   if (sig === TK_SIG) return; TK_SIG = sig; TK_I = 0; clearInterval(TK_T);
   el.textContent = it[0] || ""; el.title = "";
   if (it.length > 1){
@@ -2965,9 +2980,9 @@ function ceExpand(text, from, to, noSun){
   } else if (from) add(from, to && to > from ? to : from);
   return [...out].sort();
 }
-function ceReset(){ CE_EDIT = null; $("ceDays").value = ""; $("ceNoSun").checked = false; $("ceDate").value = $("ceTo").value = $("ceTitle").value = $("ceNote").value = ""; $("ceType").value = "other"; $("ceColor").value = window.ceType("other")[3];
+function ceReset(){ CE_EDIT = null; $("ceDays").value = ""; $("ceNoSun").checked = false; $("ceTick").checked = false; $("ceDate").value = $("ceTo").value = $("ceTitle").value = $("ceNote").value = ""; $("ceType").value = "other"; $("ceColor").value = window.ceType("other")[3];
   $("ceAdd").textContent = "Add event"; $("ceCancel").style.display = "none"; cePreview(); }
-window.loadCE = o => { CE_EDIT = o.id; $("ceDays").value = o.dtext || ""; $("ceNoSun").checked = !!o.noSun; $("ceDate").value = o.date || ""; $("ceTo").value = o.to || ""; $("ceTitle").value = o.title || ""; $("ceNote").value = o.note || "";
+window.loadCE = o => { CE_EDIT = o.id; $("ceDays").value = o.dtext || ""; $("ceNoSun").checked = !!o.noSun; $("ceTick").checked = !!o.tick; $("ceDate").value = o.date || ""; $("ceTo").value = o.to || ""; $("ceTitle").value = o.title || ""; $("ceNote").value = o.note || "";
   $("ceType").value = o.type || "other"; $("ceColor").value = o.color || window.ceType(o.type)[3];
   $("ceAdd").textContent = "Save changes"; $("ceCancel").style.display = ""; cePreview(); $("ceTitle").scrollIntoView({block:"center"}); $("ceTitle").focus(); };
 $("ceCancel").onclick = ceReset;
@@ -2976,7 +2991,7 @@ $("ceAdd").onclick = () => { let d = $("ceDate").value, to = $("ceTo").value; co
   if (!dt && to && to < d) return toast("'To date' is before 'From date'");
   let days = null;
   if (dt || ns) { days = ceExpand(dt, d, to, ns); if (!days.length) return toast("কোনো বৈধ তারিখ পাওয়া যায়নি / No valid date found"); d = days[0]; to = days[days.length-1]; }
-  const v = {date:d, to:(to && to > d) ? to : "", title:x, type:$("ceType").value, color:$("ceColor").value, note:$("ceNote").value.trim(), days:days, dtext:dt, noSun:ns};
+  const v = {date:d, to:(to && to > d) ? to : "", title:x, type:$("ceType").value, color:$("ceColor").value, note:$("ceNote").value.trim(), days:days, dtext:dt, noSun:ns, tick:$("ceTick").checked};
   if (CE_EDIT){ const o = (D.calEvents||[]).find(z => z.id === CE_EDIT); if (o){ Object.assign(o, v); o.upd = Date.now(); save(); } }
   else addTo("calEvents", v);
   ceReset(); };
@@ -3003,12 +3018,12 @@ $("ceNotice26").onclick = () => {
   ];
   const cur = eff("calEvents").slice(), have = new Set(cur.map(x => x.id)); let n = 0;
   L.forEach(([id, dt, title, type, note]) => {
-    if (have.has(id)) return;
+    if (have.has(id)) { const o = cur.find(z => z.id === id); if (o && !o.tick) { o.tick = true; o.upd = Date.now(); n++; } return; }
     const days = ceExpand(dt, "", "", false); if (!days.length) return;
-    cur.push({id, date:days[0], to:days.length > 1 ? days[days.length-1] : "", title, type, color:window.ceType(type)[3], note, days, dtext:dt, noSun:false, upd:Date.now()}); n++;
+    cur.push({id, date:days[0], to:days.length > 1 ? days[days.length-1] : "", title, type, color:window.ceType(type)[3], note, days, dtext:dt, noSun:false, tick:true, upd:Date.now()}); n++;
   });
   if (!n) return toast("সব ইভেন্ট আগেই যোগ করা আছে / Already added");
-  D.calEvents = cur; save(); toast(n + " টি ইভেন্ট ক্যালেন্ডারে যোগ হচ্ছে… / adding " + n + " events");
+  D.calEvents = cur; save(); toast(n + " টি ইভেন্ট ক্যালেন্ডার ও প্রথম পাতার ticker-এ যোগ হচ্ছে… / " + n + " events added (blink till final date)");
 };
 $("ceType").value = "other"; $("ceColor").value = window.ceType("other")[3]; cePreview();
 $("ceSumm").onclick = () => { ceReset();
