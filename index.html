@@ -204,7 +204,7 @@ h3.sub.vh{background:var(--c-staff);color:#fff;font-size:13px}
 table.t{width:100%;border-collapse:collapse;background:var(--card);font-size:13.5px}
 table.t td{border:1px solid var(--line);padding:3px 10px}
 table.t td:last-child{text-align:right;font-weight:600;white-space:nowrap}
-.side h3{font-size:12.5px;margin:0;padding:3px 10px;background:color-mix(in srgb,var(--c-link) 14%,var(--card));color:var(--ink);border:1px solid var(--line);border-top:0}
+#qlBox h3,.side h3{font-size:12.5px;margin:0;padding:3px 10px;background:color-mix(in srgb,var(--c-link) 14%,var(--card));color:var(--ink);border:1px solid var(--line);border-top:0}
 #linksBox{background:var(--card);border:1px solid var(--line);border-top:0}
 #linksBox h3{border-left:0;border-right:0;border-top:1px solid var(--line)}
 #linksBox h3:first-child{border-top:0}
@@ -909,16 +909,9 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       </div>
     
   <section class="tools small" id="toolsBox" aria-label="ক্যালেন্ডার ও ক্যালকুলেটর">
-    <div class="tcard" id="calCard" data-opt="cal">
-      <div class="thead"><b>🗓️ <span id="calTitle"></span></b>
-        <div class="nav"><button type="button" id="calPrev" aria-label="আগের মাস">‹</button><button type="button" id="calToday">আজ</button><button type="button" id="calNext" aria-label="পরের মাস">›</button></div></div>
-      <div class="cal-body">
-        <div class="cal-dow"><span>রবি</span><span>সোম</span><span>মঙ্গল</span><span>বুধ</span><span>বৃহঃ</span><span>শুক্র</span><span>শনি</span></div>
-        <div class="cal-grid" id="calGrid"></div>
-        <div class="cal-leg"><span><i style="background:#9e0f18"></i>ছুটি / Holiday (রবিবার সহ)</span><span><i style="background:#1f9d4a"></i>ইভেন্ট / Event</span><span><i style="background:#c99100;outline:2px solid var(--navy);outline-offset:-1px"></i>আজ (জ্বলজ্বল) / Today</span><span><i style="background:#c99100"></i>অন্যান্য দিন / Other days</span><span><i style="background:#c99100;border:1.5px dashed #0c2a6b"></i>Observation day</span></div>
-        <div class="cal-info" id="calInfo"></div>
-        <div class="cal-mlist" id="calMonthList"></div>
-      </div>
+    <div id="qlBox">
+      <h2 class="sec" id="links" style="--c:var(--c-link)">দ্রুত লিংক / Quick Links</h2>
+      <div id="linksBox"></div>
     </div>
     <div class="tcard" id="calcCard" data-opt="calc">
       <div class="thead"><b>🧮 ক্যালকুলেটর</b>
@@ -948,8 +941,19 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
     </div>
 
     <aside class="side">
-      <h2 class="sec" id="links" style="--c:var(--c-link)">দ্রুত লিংক / Quick Links</h2>
-      <div id="linksBox"></div>
+      <section class="tools small" id="calSide" style="grid-template-columns:minmax(0,1fr);margin:0 0 12px" aria-label="ক্যালেন্ডার / Calendar">
+    <div class="tcard" id="calCard" data-opt="cal">
+      <div class="thead"><b>🗓️ <span id="calTitle"></span></b>
+        <div class="nav"><button type="button" id="calPrev" aria-label="আগের মাস">‹</button><button type="button" id="calToday">আজ</button><button type="button" id="calNext" aria-label="পরের মাস">›</button></div></div>
+      <div class="cal-body">
+        <div class="cal-dow"><span>রবি</span><span>সোম</span><span>মঙ্গল</span><span>বুধ</span><span>বৃহঃ</span><span>শুক্র</span><span>শনি</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-leg"><span><i style="background:#9e0f18"></i>ছুটি / Holiday (রবিবার সহ)</span><span><i style="background:#1f9d4a"></i>ইভেন্ট / Event</span><span><i style="background:#c99100;outline:2px solid var(--navy);outline-offset:-1px"></i>আজ (জ্বলজ্বল) / Today</span><span><i style="background:#c99100"></i>অন্যান্য দিন / Other days</span><span><i style="background:#c99100;border:1.5px dashed #0c2a6b"></i>Observation day</span></div>
+        <div class="cal-info" id="calInfo"></div>
+        <div class="cal-mlist" id="calMonthList"></div>
+      </div>
+    </div>
+      </section>
 
       <h2 class="sec" id="useful" data-opt="useful" style="--c:var(--c-link)">দরকারি লিংক / Useful Links (WB)</h2>
       <div id="resBox" data-opt="useful"></div>
@@ -1263,7 +1267,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <div class="row"><label>From date<input id="ceDate" type="date"></label><label>To date (blank = one day)<input id="ceTo" type="date"></label></div>
       <label>Exact dates / ranges (optional – overrides From/To) <span class="meta">e.g. 01/12/2026-05/12/2026, 07/12/2026-12/12/2026, 14/12/2026</span><input id="ceDays" placeholder="01/12/2026-05/12/2026, 07/12/2026-12/12/2026, 14/12/2026"></label>
       <label class="chk"><input type="checkbox" id="ceNoSun" style="width:auto"> রবিবার বাদ দিন / Skip Sundays</label>
-      <label class="chk"><input type="checkbox" id="ceTick" style="width:auto"> 🔔 প্রথম পাতার ticker-এ জ্বলজ্বল করে দেখান – শেষ তারিখ পর্যন্ত (৭ দিন আগে থেকে) / Blink on opening page until the final date</label>
+      <label class="chk"><input type="checkbox" id="ceTick" style="width:auto"> 🔔 প্রথম পাতার ticker-এ জ্বলজ্বল করে দেখান – শেষ তারিখ পর্যন্ত (৪৫ দিন আগে থেকে) / Blink on opening page until the final date</label>
       <label>Event title<input id="ceTitle" placeholder="যেমন: বার্ষিক ক্রীড়া প্রতিযোগিতা"></label>
       <div class="row"><label>Type<select id="ceType"></select></label><label>Colour<input id="ceColor" type="color" value="#1f9d4a"></label></div>
       <div class="ce-sw" id="ceSw" aria-label="Quick colours"></div>
@@ -1411,13 +1415,13 @@ $("clrAdmRem").onclick = () => { D.admRem = null; save(); };
 /* ---------- Top ticker: one message per line; several lines rotate every few seconds ---------- */
 const tkItems = () => String(D.ticker || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 let TK_SIG = "", TK_I = 0, TK_T = null, TK_HOLD = false;
-/* calendar events marked "blink on opening page": shown in the top ticker from 7 days before the first date until the final date is over, then vanish by themselves */
+/* calendar events marked "blink on opening page": shown in the top ticker from 45 days before the first date until the final date is over, then vanish by themselves */
 function tkAuto(){
   const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,10), out = [];
   const bn = x => String(x).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]), f = d => bn(d.slice(8,10) + "-" + d.slice(5,7) + "-" + d.slice(0,4));
   (D.calEvents || []).filter(e => e.tick && !e.hide && e.date).forEach(e => {
     const dd = Array.isArray(e.days) && e.days.length ? e.days.slice().sort() : [e.date, e.to && e.to > e.date ? e.to : e.date];
-    const first = dd[0], last = dd[dd.length - 1], from = new Date(new Date(first + "T00:00:00Z").getTime() - 7 * 864e5).toISOString().slice(0,10);
+    const first = dd[0], last = dd[dd.length - 1], from = new Date(new Date(first + "T00:00:00Z").getTime() - 45 * 864e5).toISOString().slice(0,10);
     if (t < from || t > last) return;
     const when = dd.length === 1 || first === last ? f(first) : dd.length <= 3 ? dd.map(f).join(", ") : f(first) + " থেকে " + f(last);
     out.push("📅 " + window.ceType(e.type)[1] + " " + e.title + " — " + when + (t >= first && t <= last ? " (চলছে / ongoing)" : ""));
