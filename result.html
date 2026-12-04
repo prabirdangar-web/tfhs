@@ -181,6 +181,8 @@ table.sub td.p{font-weight:700}
   <div class="card hide" id="fee">
    <h2>Semester-IV Form Fill-up (Enrolment)</h2>
    <table class="kv">
+    <tr id="f-namer" style="display:none"><td>Candidate Name</td><td><b id="f-name"></b></td></tr>
+    <tr id="f-idr" style="display:none"><td>Roll No. / Reg. No.</td><td id="f-id"></td></tr>
     <tr><td>Form fill-up date</td><td><b id="f-date"></b></td></tr>
     <tr id="f-lastr"><td>Last date</td><td id="f-last"></td></tr>
     <tr><td>Fee break-up (Rs.)</td><td id="f-brk"></td></tr>
@@ -248,6 +250,35 @@ async function getFeeDoc(){
   }catch(e){ window.__feeErr=(window.__feeErr||'')+' | REST '+(e&&e.message); }
   return null;
 }
+function fillFee(o,cfg){
+  $('f-date').textContent=o.fd||'To be informed by the school';
+  const last=cfg.toTxt||''; $('f-last').textContent=last; $('f-lastr').style.display=last?'':'none';
+  $('f-brk').textContent=o.f||''; $('f-tot').textContent='Rs. '+o.t;
+  $('f-sup').textContent=o.p||''; $('f-supr').style.display=o.p?'':'none';
+  if(o.k){ $('o-rk').textContent=o.k; $('o-rkr').style.display=''; }
+}
+/* candidate with a published Semester-IV fee record but no Semester-III result record on this page (e.g. supplementary / earlier-batch candidates) */
+async function feeOnly(roll,reg){
+  try{
+    const F=await getFeeDoc(); if(!F) return 'net';
+    const k=digits(roll)+'|'+digits(reg), enc=new TextEncoder();
+    const id=hex(await crypto.subtle.digest('SHA-256',enc.encode('fee:'+k)));
+    const ev=F.data[id]; if(!ev) return null;
+    const pr=String(ev).split('.'); if(pr.length!==3) return null;
+    const base=await crypto.subtle.importKey('raw',enc.encode(k),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pr[0]),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pr[1])},key,b64(pr[2]))));
+    return {o:o,cfg:F.cfg||{}};
+  }catch(_){ return null; }
+}
+function showFeeOnly(fo,roll,reg){
+  $('res').classList.add('hide'); $('fee').classList.remove('hide'); $('cards').classList.remove('both');
+  $('f-namer').style.display=''; $('f-idr').style.display='';
+  $('f-name').textContent=fo.o.nm||''; $('f-id').textContent=roll+' / '+reg;
+  const m=$('f-msg'); m.textContent='Semester-III marks for this candidate are not shown on this page. Semester-IV form fill-up details are given below.'; m.style.display='';
+  fillFee(fo.o,fo.cfg);
+  $('form').classList.add('hide'); $('out').classList.remove('hide'); window.scrollTo(0,0);
+}
 async function loadFee(roll,reg){
   const box=$('fee'), msg=$('f-msg');
   /* the fee card is always shown after a result; it says clearly if details are missing */
@@ -270,14 +301,11 @@ async function loadFee(roll,reg){
     const base=await crypto.subtle.importKey('raw',enc.encode(k),'PBKDF2',false,['deriveKey']);
     const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(pr[0]),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
     const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pr[1])},key,b64(pr[2]))));
-    $('f-date').textContent=o.fd||'To be informed by the school';
-    const last=cfg.toTxt||''; $('f-last').textContent=last; $('f-lastr').style.display=last?'':'none';
-    $('f-brk').textContent=o.f||''; $('f-tot').textContent='Rs. '+o.t;
-    $('f-sup').textContent=o.p||''; $('f-supr').style.display=o.p?'':'none';
-    if(o.k){ $('o-rk').textContent=o.k; $('o-rkr').style.display=''; }
+    fillFee(o,cfg);
   }catch(_){ setEmpty('Fee details could not be read. Please contact the school office.'); }
 }
 function render(r){
+  $('res').classList.remove('hide'); $('f-namer').style.display='none'; $('f-idr').style.display='none';
   $('o-name').textContent=r.n; $('o-roll').textContent=r.r; $('o-reg').textContent=r.g;
   const tb=$('o-rows'); tb.textContent='';
   r.s.forEach(s=>{
@@ -298,12 +326,12 @@ $('go').addEventListener('click',async()=>{
   const roll=$('roll').value,reg=$('reg').value;
   if(digits(roll).length<8||digits(reg).length<8){$('err').textContent='Please enter both Roll No. and Registration No.';return;}
   busy=true; $('go').textContent='Searching…';
-  try{const r=await lookup(roll,reg); if(r){render(r);loadFee(roll,reg);} else $('err').textContent=NOTFOUND;}
+  try{const r=await lookup(roll,reg); if(r){render(r);loadFee(roll,reg);} else {const fo=await feeOnly(roll,reg); if(fo==='net') $('err').textContent='Could not load details right now. Please check your internet connection and try again.'; else if(fo) showFeeOnly(fo,roll,reg); else $('err').textContent=NOTFOUND;}}
   catch(e){$('err').textContent='Could not open the result in this browser. Please use an up-to-date browser over https.';}
   busy=false; $('go').textContent='View Result';
 });
 ['roll','reg'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click();}));
-$('back').addEventListener('click',()=>{$('cards').classList.remove('both');$('out').classList.add('hide');$('form').classList.remove('hide');$('roll').value='';$('reg').value='';});
+$('back').addEventListener('click',()=>{$('res').classList.remove('hide');$('f-namer').style.display='none';$('f-idr').style.display='none';$('cards').classList.remove('both');$('out').classList.add('hide');$('form').classList.remove('hide');$('roll').value='';$('reg').value='';});
 </script>
 </body>
 </html>
