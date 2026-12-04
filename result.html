@@ -108,6 +108,9 @@ table.sub td.p{font-weight:700}
  #fee #f-tot{color:#ffb4a8} .notice{background:#5a3a07;color:#fff3d1;border-color:#f59e0b}
 }
 @media print{#res,#fee{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* fix: tables had width:100% plus 12px side margins, so the right edge was cut off inside the card */
+#res>table,#fee>table{width:calc(100% - 24px);box-sizing:border-box}
+#fee table.kv td{overflow-wrap:anywhere}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
