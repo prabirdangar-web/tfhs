@@ -675,6 +675,13 @@ table.tt,table.t{table-layout:auto;max-width:100%}
   #admNav button{flex:0 0 58px}
   #admBody{padding:8px 8px 40px}
 }
+
+/* ===== professional calendar legend: 2-column grid, every swatch the same size and centred on its label ===== */
+.cal-leg,.tools.small .cal-leg{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px !important;align-items:center;margin:10px 0 8px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 55%,var(--card));font-size:12px;line-height:1.3;color:var(--ink)}
+.cal-leg span{display:flex;align-items:center;gap:8px;min-width:0}
+.cal-leg i,.tools.small .cal-leg i{flex:0 0 16px;width:16px !important;height:16px !important;margin:0 !important;box-sizing:border-box;border-radius:4px;vertical-align:baseline}
+.cal-leg span:last-child{grid-column:1/-1}
+@media(max-width:360px){.cal-leg,.tools.small .cal-leg{grid-template-columns:1fr}}
 </style>
 <style>
 .nat audio{width:100%;margin:4px 0 8px;height:40px}.nat h3{margin:6px 0 0;font-size:14px}.nat .meta{display:block}
