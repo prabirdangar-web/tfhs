@@ -1291,7 +1291,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <div class="row"><label>From date<input id="hDate" type="date"></label><label>To date (blank = one day)<input id="hTo" type="date"></label></div>
       <label>Holiday name<input id="hName"></label>
       <label><input type="checkbox" id="hObs" style="width:auto"> Observation day only (school open)</label>
-      <p><button class="btn" id="addH">Add holiday</button> <button class="btn alt" id="impH">Import 2026 holiday list</button></p>
+      <p><button class="btn" id="addH">Add holiday</button> <button class="btn alt" id="impH">Import 2026 holiday list</button> <button class="btn alt" id="impH27">Import 2027 holiday list (WBBSE)</button></p>
       <div id="hList"></div>
     </fieldset>
 
@@ -2046,12 +2046,14 @@ $("addH").onclick = () => { const n=$("hName").value.trim(), d=$("hDate").value;
 $("addL").onclick = () => { const t=$("lTitle").value.trim(), u=$("lUrl").value.trim(); if(!t||!/^https?:\/\//i.test(u)) return toast("Title and a full https link are required");
   upsert("links",{title:t, url:u, group:$("lGroup").value, icon:$("lIcon").value.trim(), desc:$("lDesc").value.trim()});
   ["lTitle","lUrl","lIcon","lDesc"].forEach(i=>$(i).value=""); };
-$("impH").onclick = () => {
+const importHol = (seed) => {
   const have = new Set((D.holidays||[]).map(h => h.name.toLowerCase()+h.date));
-  const add = SEED_HOL.map(([n,f,t,o]) => ({id:uid(), name:n, date:f, to:t||"", obs:!!o})).filter(h => !have.has(h.name.toLowerCase()+h.date));
+  const add = seed.map(([n,f,t,o]) => ({id:uid(), name:n, date:f, to:t||"", obs:!!o})).filter(h => !have.has(h.name.toLowerCase()+h.date));
   if (!add.length) return toast("Already imported");
   D.holidays = (D.holidays||[]).concat(add); save();
 };
+$("impH").onclick = () => importHol(SEED_HOL);
+$("impH27").onclick = () => importHol(SEED_HOL_2027);
 const SEED_VOC = [
   ["Aviram Dey","Contractual Instructor","Agriculture Machineries","VIII+","Contractual","2007-05-30"],
   ["Dhirendra Nath Santra","Contractual Instructor","Auto Electrician","VIII+","Contractual","2007-05-30"],
@@ -2234,6 +2236,23 @@ function renderLinks(){
     return items.length ? `<h3>${label}</h3><div class="tiles">${items.map(x => `<a class="tile g-${g}" href="${safeUrl(x.url)}" target="_blank" rel="noopener"><b>${isFresh(x)?NEWT:""}${esc(x.icon||"🔗")} ${esc(x.title)}</b><span>${esc(x.desc||"")}</span></a>`).join("")}</div>` : "";
   }).join("");
 }
+const SEED_HOL_2027 = [
+/* WBBSE Model Holiday List 2027 (issued Dec 2026). 4th field 1 = observed with school open. */
+["New Year's Day","2027-01-01"],["Swami Vivekananda's Birth Day","2027-01-12","",1],["Guru Gobind Singh Prakash Purab (Sikh community holiday)","2027-01-15","",1],
+["Netaji Subhas Jayanti","2027-01-23","",1],["Shab-e-Barat","2027-01-24"],["Republic Day","2027-01-26","",1],
+["Saraswati Puja","2027-02-11"],["Thakur Panchanan Barma Birth Day","2027-02-14"],["Guru Ravidas Birth Day (followers' community holiday)","2027-02-20","",1],
+["Shivaratri","2027-03-06"],["Id-ul-Fitr","2027-03-10"],["Dol Jatra / Holi","2027-03-22","2027-03-23"],["Good Friday","2027-03-26"],
+["Easter Saturday (Christian community holiday)","2027-03-27","",1],["Harichand Thakur Birth Day","2027-04-04"],
+["Dr. B.R. Ambedkar Birth Day","2027-04-14"],["Bangla Naba Barsha","2027-04-15"],["Mahavir Jayanti","2027-04-19"],
+["May Day","2027-05-01"],["Rabindra Jayanti","2027-05-09"],["Id-uz-Zuha (Bakri Id)","2027-05-17"],["Buddha Purnima / Pandit Raghunath Murmu Birth Day","2027-05-20"],
+["Muharram","2027-06-16"],["Hul Diwas (Santhal community holiday)","2027-06-30","",1],
+["Rath Jatra","2027-07-05"],["Dr. Syama Prasad Mukherjee Birth Day","2027-07-06","",1],
+["Independence Day / Fateha Dohaj Doham","2027-08-15","",1],["Rakhi Bandhan / Manasa Puja","2027-08-17"],["Janmashtami","2027-08-25"],
+["Teacher's Day (Dr. S. Radhakrishnan Birth Day)","2027-09-05","",1],["Biswakarma Puja","2027-09-17"],["Vidyasagar's Birth Day","2027-09-26","",1],["Mahalaya","2027-09-29"],
+["Gandhi Jayanti","2027-10-02"],["Puja Vacation (1st spell)","2027-10-04","2027-10-16"],["Puja Vacation (2nd spell)","2027-10-28","2027-11-05"],
+["Guru Nanak Jayanti / Rash Purnima / Parshwanath Rath Jatra","2027-11-14"],["Birsa Munda Birthday","2027-11-15"],
+["Christmas","2027-12-25"],["Winter Vacation","2027-12-27","2027-12-31"]
+];
 const SEED_HOL = [
 ["New Year's Day","2026-01-01"],["Vivekananda's Birth Day","2026-01-12"],["Makar Sankranti","2026-01-14","2026-01-15"],
 ["Netaji's Birthday, Saraswati Puja","2026-01-23","2026-01-24"],["Republic Day","2026-01-26"],
