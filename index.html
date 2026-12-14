@@ -668,6 +668,9 @@ table.tt,table.t{table-layout:auto;max-width:100%}
 #admBody{flex:1 1 auto;min-width:0;overflow-y:auto;padding:10px 12px 40px;-webkit-overflow-scrolling:touch}
 #admBody fieldset{max-width:1100px;margin-left:auto;margin-right:auto}
 #admBody fieldset.adm-hide{display:none!important}
+.item.is-hid{opacity:.55;border-style:dashed}
+.item.is-hid b{text-decoration:line-through;text-decoration-thickness:1px}
+.adm-tools{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 #admBody .adm-h{max-width:1100px;margin:0 auto 8px;font-size:15px;color:var(--navy)}
 @media(max-width:700px){
   #panel #editor.adm-show{flex-direction:column}
@@ -1042,7 +1045,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
 
     <fieldset><legend>Top ticker – এক লাইনে একটি বার্তা; একাধিক লাইন দিলে পর্যায়ক্রমে একটার পর একটা দেখাবে / one message per line, several rotate</legend>
       <textarea id="tk" rows="3" placeholder="e.g. School closed on 31 October&#10;Second message on the next line"></textarea>
-      <p><button class="btn" id="tkSave" type="button">Save / Update ticker</button> <button class="btn alt" id="tkDel" type="button">Delete ticker</button></p>
+      <p><button class="btn" id="tkSave" type="button">Save / Update ticker</button> <button class="btn alt" id="tkDel" type="button">Delete ticker</button> <button class="btn alt" id="tkHide" type="button">🙈 Hide ticker</button></p>
       <p class="meta" id="tkNow" style="margin:0"></p>
     </fieldset>
 
@@ -1132,7 +1135,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <div class="row"><label>Table 1 heading (optional)<input id="exT1Title" placeholder="Full Marks &amp; Time"></label><label>Table 2 heading (optional)<input id="exT2Title" placeholder="Physical Education (Written)"></label></div>
       <div class="row"><label>Table 1 – one line each: Class | F.M | Time<textarea id="exT1" rows="5" placeholder="V | 50 | 1 Hour 45 Minute"></textarea></label><label>Table 2 – one line each: Class | F.M | Time<textarea id="exT2" rows="5" placeholder="V | 25 | 50 Minute"></textarea></label></div>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exPub" style="width:auto" checked> Show to public</label>
-      <p><button class="btn" id="exSaveD" type="button">Save exam details</button> <button class="btn alt" id="exNew" type="button">➕ New exam</button> <button class="btn alt" id="exDel" type="button">🗑 Delete this exam</button></p>
+      <p><button class="btn" id="exSaveD" type="button">Save exam details</button> <button class="btn alt" id="exNew" type="button">➕ New exam</button> <button class="btn alt" id="exNext" type="button" title="Copies the selected exam with all dates +1 year; the copy starts hidden">⏩ Copy to next year</button> <button class="btn alt" id="exDel" type="button">🗑 Delete this exam</button></p>
       <p class="meta" style="margin:8px 0 0"><b>Add timetable rows</b> (one subject for one or many classes on a date)</p>
       <div class="row"><label>Date<input id="exDate" type="date"></label><label>Classes (comma separated)<input id="exCls" placeholder="V, VI, VIII, IX"></label></div>
       <label>Subject<input id="exSub" placeholder="Bengali / English / Mathematics / Computer Literacy ..."></label>
@@ -1396,6 +1399,17 @@ const isNew = d => { if (!d) return false; const a = (Date.now() - new Date(d)) 
 const idTs = id => { const n = parseInt(String(id||"").slice(0,-3), 36); return n > 1.6e12 && n < 4e12 ? n : 0; };
 const isFresh = x => { if (!x) return false; const t = Math.max(+x.upd || 0, idTs(x.id)); return !!t && Date.now() - t < 7 * 864e5; };
 const NEWT = '<span class="tag new">NEW</span>';
+/* ===== Hide / View flag (item.hide = true -> hidden from visitors, nothing deleted) + year-roll helpers ===== */
+const isOn = x => !(x && x.hide);
+const ymd2 = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+function shiftYear(d, n){ if (!ymd2(d)) return d; const y = +d.slice(0,4) + n, m = d.slice(5,7); let dd = d.slice(8,10);
+  if (m === "02" && dd === "29" && !(y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))) dd = "28"; return y + "-" + m + "-" + dd; }
+/* 2026 -> 2027, 2026-27 -> 2027-28, Bengali digits kept (২০২৬ -> ২০২৭) */
+function bumpYears(s, n){ const BN = "০১২৩৪৫৬৭৮৯", toN = x => +String(x).replace(/[০-৯]/g, c => BN.indexOf(c)), isBn = /[০-৯]/.test(String(s || ""));
+  const out = v => isBn ? String(v).replace(/\d/g, d => BN[d]) : String(v);
+  return String(s || "").replace(/(^|[^0-9০-৯])([2২][0০][0-9০-৯]{2})(?:(\s*[-–\/]\s*)([0-9০-৯]{2})(?![0-9০-৯\-\/]))?(?![0-9০-৯])/g,
+    (m, pre, yr, sep, sh) => pre + out(toN(yr) + n) + (sep ? sep + out(String((toN(sh) + n) % 100).padStart(2, "0")) : "")); }
+const lastDate = x => Array.isArray(x.days) && x.days.length ? x.days.slice().sort().pop() : (x.to || x.date || "");
 const forLabel = {general:"General", staff:"Staff", student:"Students"};
 function toast(t){const m=$("msg");m.textContent=t;m.style.display="block";setTimeout(()=>m.style.display="none",2200)}
 
@@ -1435,7 +1449,8 @@ $("clrRes").onclick = () => { D.resRem = null; save(); };
 $("clrAdmRem").onclick = () => { D.admRem = null; save(); };
 
 /* ---------- Top ticker: one message per line; several lines rotate every few seconds ---------- */
-const tkItems = () => String(D.ticker || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+const tkRaw = () => String(D.ticker || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+const tkItems = () => D.tkHide ? [] : tkRaw();
 let TK_SIG = "", TK_I = 0, TK_T = null, TK_HOLD = false, TK_LINK = {};
 /* calendar events marked "blink on opening page": shown in the top ticker from 45 days before the first date until the final date is over, then vanish by themselves */
 function tkAuto(){
@@ -1466,7 +1481,8 @@ function tickerSet(){
 /* ---------- Public view ---------- */
 function render(){
   tickerSet();
-  if ($("tkNow")) { const n = tkItems().length; $("tkNow").textContent = n ? "Showing now on the site (" + n + (n > 1 ? " messages, rotating" : " message") + "): " + tkItems().join("  |  ") : "No ticker is showing now."; }
+  if ($("tkNow")) { const n = tkItems().length; $("tkNow").textContent = (D.tkHide && D.ticker) ? "🙈 Ticker is HIDDEN from visitors (the text is kept). Press “Show ticker” to bring it back." : n ? "Showing now on the site (" + n + (n > 1 ? " messages, rotating" : " message") + "): " + tkItems().join("  |  ") : "No ticker is showing now."; }
+  if ($("tkHide")) $("tkHide").textContent = D.tkHide ? "👁 Show ticker" : "🙈 Hide ticker";
   const a = D.admission || {};
   const box = $("admBox");
   if (a.open && a.title){
@@ -1478,7 +1494,7 @@ function render(){
     box.className = "adm closed";
     box.innerHTML = `<h2>ভর্তি / Admission</h2>${remHtml(D.admRem) || `<div>এখন কোনো ভর্তি চলছে না। / Admission is not open right now.</div>`}${a.pdf?`<p style="margin:8px 0 0">${pdfBtn(a.pdf, "Admission PDF")}</p>`:""}`;
   }
-  const ns = (D.notices || []).filter(n => filter === "all" || n.for === filter || n.for === "general")
+  const ns = (D.notices || []).filter(isOn).filter(n => filter === "all" || n.for === filter || n.for === "general")
     .sort((x,y) => (y.date||"").localeCompare(x.date||""));
   const NLIM = 8, nAll = !!window.__nAll; const nsAll = ns; const nsShow = nAll ? ns : ns.slice(0, NLIM);
   $("notices").innerHTML = ns.length ? nsShow.map(n => `<div class="item"><div>
@@ -1490,7 +1506,7 @@ function render(){
     : `<div class="empty">কোনো বিজ্ঞপ্তি নেই। / No notices yet.</div>`;
   if (nsAll.length > NLIM) { $("notices").insertAdjacentHTML("beforeend", `<div class="viewall"><button type="button" class="btn alt" id="nMore">${nAll ? "▴ কম দেখুন / Show less" : "▾ সব দেখুন / View all (" + nsAll.length + ")"}</button></div>`);
     $("nMore").onclick = () => { window.__nAll = !window.__nAll; render(); }; }
-  const rs = [...(D.results || [])].sort((x,y) => (y.date||"").localeCompare(x.date||""));
+  const rs = [...(D.results || [])].filter(isOn).sort((x,y) => (y.date||"").localeCompare(x.date||""));
   $("results").innerHTML = remHtml(D.resRem) + (rs.length ? rs.map(r => `<div class="item"><div><b>${esc(r.title)}</b>
       <span class="meta">${isNew(r.date)||isFresh(r)?'<span class="tag new">NEW</span>':""}${fmt(r.date)}</span></div>
       ${(r.pdf||safeUrl(r.link))?`<div class="acts">${pdfBtn(r.pdf)}${safeUrl(r.link)?`<a class="btn sm" href="${safeUrl(r.link)}" target="_blank" rel="noopener">View</a>`:""}</div>`:""}</div>`).join("")
@@ -1523,8 +1539,8 @@ function formUrl(f){
   return "";
 }
 function formsAll(){
-  const seen = new Set(), out = [];
-  [...(D.forms || []), ...FM_FILE.map(x => ({...x, id:"file_" + x.file}))].forEach(f => { const u = formUrl(f); if (!u || seen.has(u)) return; seen.add(u); out.push(f); });
+  const seen = new Set(), out = [], hid = new Set((D.forms || []).filter(f => f.hide).map(formUrl));
+  [...(D.forms || []).filter(isOn), ...FM_FILE.map(x => ({...x, id:"file_" + x.file}))].forEach(f => { const u = formUrl(f); if (!u || seen.has(u) || hid.has(u)) return; seen.add(u); out.push(f); });
   return out;
 }
 function renderForms(){
@@ -1563,12 +1579,12 @@ document.querySelectorAll('nav.menu a[href="#holidays"]').forEach(a => a.addEven
 document.querySelectorAll("nav.menu a").forEach(a => { const n = MENU_PANE[a.getAttribute("href")];
   if (n) a.onclick = e => { e.preventDefault(); showPane(n, true); }; });
 function paneCounts(){
-  const c = {routine:(D.routines||[]).filter(x => x.status === "published").length, notices:(D.notices||[]).length, results:(D.results||[]).length, forms:formsAll().length, gallery:(D.gallery||[]).length, staff:(D.staff||[]).length, mptest:((D.mpTest||{}).rows||[]).length || ((D.mpTest||{}).poster ? 1 : 0)};
+  const c = {routine:(D.routines||[]).filter(x => x.status === "published").length, notices:(D.notices||[]).filter(isOn).length, results:(D.results||[]).filter(isOn).length, forms:formsAll().length, gallery:(D.gallery||[]).filter(isOn).length, staff:(D.staff||[]).filter(isOn).length, mptest:((D.mpTest||{}).rows||[]).filter(isOn).length || ((D.mpTest||{}).poster ? 1 : 0)};
   for (const k in c) { const el = $("cnt-" + k); if (el) el.textContent = c[k] || ""; }
-  const nn = $("cnt-notices"); if (nn) nn.classList.toggle("hasnew", (D.notices||[]).some(n => isNew(n.date) || isFresh(n)));
-  const rc = $("cnt-results"); if (rc) { const rem = !!(D.resRem && D.resRem.text); if (rem && !(D.results||[]).length) rc.textContent = "🔔"; rc.classList.toggle("hasnew", rem || (D.results||[]).some(r => isNew(r.date) || isFresh(r)));
+  const nn = $("cnt-notices"); if (nn) nn.classList.toggle("hasnew", (D.notices||[]).filter(isOn).some(n => isNew(n.date) || isFresh(n)));
+  const rc = $("cnt-results"); if (rc) { const rem = !!(D.resRem && D.resRem.text); if (rem && !(D.results||[]).filter(isOn).length) rc.textContent = "🔔"; rc.classList.toggle("hasnew", rem || (D.results||[]).filter(isOn).some(r => isNew(r.date) || isFresh(r)));
   const tg = (id, on) => { const el = $("cnt-" + id); if (el) el.classList.toggle("hasnew", !!on); };
-  tg("forms", formsAll().some(isFresh)); tg("routine", (D.routines||[]).some(x => x.status === "published" && isFresh(x))); tg("regular", !!(D.regRoutine && isFresh({upd:D.regRoutine.upd}))); tg("gallery", (D.gallery||[]).some(isFresh)); tg("staff", (D.staff||[]).some(isFresh)); tg("mptest", ((D.mpTest||{}).rows||[]).some(isFresh) || isFresh({upd:Date.parse((D.mpTest||{}).fetchedAt||"")||0})); }
+  tg("forms", formsAll().some(isFresh)); tg("routine", (D.routines||[]).some(x => x.status === "published" && isFresh(x))); tg("regular", !!(D.regRoutine && isFresh({upd:D.regRoutine.upd}))); tg("gallery", (D.gallery||[]).filter(isOn).some(isFresh)); tg("staff", (D.staff||[]).filter(isOn).some(isFresh)); tg("mptest", ((D.mpTest||{}).rows||[]).filter(isOn).some(isFresh) || isFresh({upd:Date.parse((D.mpTest||{}).fetchedAt||"")||0})); }
 }
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
   filter = b.dataset.f;
@@ -1607,6 +1623,7 @@ auth.onAuthStateChanged(u => {
 });
 $("tk").onchange = () => { D.ticker = $("tk").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).join("\n"); save(); };
 $("tkSave").onclick = () => { D.ticker = $("tk").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean).join("\n"); if (!D.ticker) return toast("Type the ticker text first, or use Delete ticker"); save(); };
+$("tkHide").onclick = () => { if (!D.ticker) return toast("No ticker text saved yet"); D.tkHide = !D.tkHide; save(); };
 $("tkDel").onclick = () => { if (!D.ticker && !$("tk").value.trim()) return toast("No ticker to delete"); if (!confirm("Delete the top ticker?")) return; D.ticker = ""; $("tk").value = ""; save(); };
 $("saveAdm").onclick = async () => { let pdf = (D.admission||{}).pdf || "";
   try { const pu = await pdfFrom("aPdf", "aPdfRm"); if (pu !== undefined) pdf = pu; } catch(e) { return toast(e.message || "PDF upload failed"); }
@@ -1667,7 +1684,7 @@ $("osGo").onclick = async () => {
     D.calEvents.push({ id:uid(), date:cf, to:(ct && ct > cf) ? ct : "", title:title.split(/\s[–(]/)[0].slice(0, 90), type:ty, color:window.ceType(ty)[3], note:$("osCNote").value.trim(), upd:now }); }
   if (links.length && $("osLkDir").checked) { D.resources = eff("resources").slice();
     links.forEach(l => { if (!D.resources.some(r => r.url === l.url)) D.resources.push({ id:uid(), title:l.title, url:l.url, desc:"", cat:"wbchse", vis:"public", upd:now }); }); }
-  if ($("osTick").checked) { const t1 = title.split(/\s[–(]/)[0].slice(0, 120), cur = tkItems(); if (!cur.includes(t1)) cur.push(t1); D.ticker = cur.join("\n"); }
+  if ($("osTick").checked) { const t1 = title.split(/\s[–(]/)[0].slice(0, 120), cur = tkRaw(); if (!cur.includes(t1)) cur.push(t1); D.ticker = cur.join("\n"); }
   osClear(); save();
 };
 /* ---- quick "today's notice" box ---- */
@@ -1677,8 +1694,8 @@ let QN_EDIT = null;
 function qnList(){
   const box = $("qnList"); if (!box) return; const t = qIso(new Date());
   const ns = (D.notices||[]).filter(n => (n.date||"") <= t && (n.to||n.date||"") >= t);
-  box.innerHTML = ns.length ? '<p class="meta" style="margin:8px 0 4px"><b>এখন সাইটে দেখাচ্ছে:</b></p>' + ns.map(n =>
-    `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #8883;padding:4px 0"><span>${esc(n.title)}${n.to&&n.to>n.date?` <span class="meta">(${esc(n.date)} → ${esc(n.to)})</span>`:""}</span><span style="white-space:nowrap"><button class="btn alt sm" type="button" data-qedit="${esc(n.id)}">✏️ Edit</button> <button class="btn alt sm" type="button" data-qdel="${esc(n.id)}">✖ সরান</button></span></div>`).join("")
+  box.innerHTML = ns.length ? '<p class="meta" style="margin:8px 0 4px"><b>আজকের তালিকা (🙈 = লুকানো):</b></p>' + ns.map(n =>
+    `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #8883;padding:4px 0"><span>${n.hide?"🙈 ":""}${esc(n.title)}${n.to&&n.to>n.date?` <span class="meta">(${esc(n.date)} → ${esc(n.to)})</span>`:""}</span><span style="white-space:nowrap"><button class="btn alt sm" type="button" data-qedit="${esc(n.id)}">✏️ Edit</button> <button class="btn alt sm" type="button" data-qhide="${esc(n.id)}">${n.hide?"👁 Show":"🙈 Hide"}</button> <button class="btn alt sm" type="button" data-qdel="${esc(n.id)}">✖ সরান</button></span></div>`).join("")
     : '<p class="meta" style="margin:8px 0 0">আজ কোনো বিজ্ঞপ্তি প্রকাশিত নেই।</p>';
   box.querySelectorAll("[data-qedit]").forEach(b => b.onclick = () => {
     const n = (D.notices||[]).find(x => x.id === b.dataset.qedit); if (!n) return;
@@ -1686,6 +1703,8 @@ function qnList(){
     $("qnFrom").value = n.date || qPlus(0); $("qnTo").value = n.to || n.date || qPlus(0); $("qnFor").value = n.for || "general";
     $("qnAdd").textContent = "💾 পরিবর্তন সংরক্ষণ করুন"; $("qnCancel").style.display = "";
     $("qnText").scrollIntoView({block:"center"}); $("qnText").focus(); });
+  box.querySelectorAll("[data-qhide]").forEach(b => b.onclick = () => {
+    D.notices = (D.notices||[]).map(x => { if (x.id !== b.dataset.qhide) return x; if (x.hide) { const {hide, ...r} = x; return r; } return {...x, hide:true}; }); save(); });
   box.querySelectorAll("[data-qdel]").forEach(b => b.onclick = () => {
     if (!confirm("এই বিজ্ঞপ্তিটি মুছে ফেলবেন?")) return;
     D.notices = (D.notices||[]).filter(x => x.id !== b.dataset.qdel); save(); });
@@ -1741,6 +1760,7 @@ function photoPicker(t){
     <label>Photo (manual)<select data-ph="${esc(t.id)}">${opts.join("")}</select></label></div>`;
 }
 const ADM_ALL = {}, ADM_LIM = 5;
+const NEXTYR = ["notices","results","forms","holidays","calEvents"], DATED = NEXTYR;
 const EDITABLE = ["holidays","staff","links","resources","notices","results","forms","gallery","routine","events","calEvents"];
 /* small pop-up editor used for every "Edit" button that has no form of its own */
 function editModal(title, fields, obj, done){
@@ -1758,19 +1778,30 @@ function editModal(title, fields, obj, done){
 }
 function renderAdminLists(){
   for (const [k, id] of Object.entries(LISTS)){
-    const rows = eff(k).slice().reverse().map(x => `<div class="item"><div><b>${k==="calEvents"?`<i class="cesw" style="background:${esc(x.color||"#1f9d4a")}"></i>`:""}${esc(x.title||x.caption||x.name||x.label||(isData(x.url)?"Uploaded photo":x.url))}</b>
-      <span class="meta">${esc((x.unit==="voc"?"VOC "+(x.level||"")+" · "+(x.eng||"")+" · ":(x.stype?stypeLabel(x.stype)+" · ":""))+(x.post||x.time||(x.cat?catLabel(x.cat)+(x.vis==="admin"?" · admin only":""):"")))} ${fmt(x.date)}${k==="calEvents"?(x.to&&x.to>x.date?" → "+fmt(x.to):"")+" · "+esc(window.ceType(x.type)[2]):""}${k==="calEvents"&&x.hide?" · 🙈 hidden from public":""}${x.pdf?" · 📄 PDF":""}${k==="staff"&&x.mobile?" · 📞 "+esc(x.mobile)+(x.showMob?" (public)":" (private)"):""}</span></div>
+    const rows = eff(k).slice().reverse().map(x => `<div class="item${x.hide?" is-hid":""}"><div><b>${x.hide?"🙈 ":""}${k==="calEvents"?`<i class="cesw" style="background:${esc(x.color||"#1f9d4a")}"></i>`:""}${esc(x.title||x.caption||x.name||x.label||(isData(x.url)?"Uploaded photo":x.url))}</b>
+      <span class="meta">${esc((x.unit==="voc"?"VOC "+(x.level||"")+" · "+(x.eng||"")+" · ":(x.stype?stypeLabel(x.stype)+" · ":""))+(x.post||x.time||(x.cat?catLabel(x.cat)+(x.vis==="admin"?" · admin only":""):"")))} ${fmt(x.date)}${k==="calEvents"?(x.to&&x.to>x.date?" → "+fmt(x.to):"")+" · "+esc(window.ceType(x.type)[2]):""}${x.hide?" · HIDDEN from public":""}${x.pdf?" · 📄 PDF":""}${k==="staff"&&x.mobile?" · 📞 "+esc(x.mobile)+(x.showMob?" (public)":" (private)"):""}</span></div>
       ${k==="staff"?photoPicker(x):""}
-      ${k==="calEvents"?`<button class="btn alt sm" data-hide="${x.id}">${x.hide?"👁 Show":"🙈 Hide"}</button>`:""}${EDITABLE.includes(k)?`<button class="btn alt sm" data-edit="${x.id}" data-ek="${k}">✏️ Edit</button>`:""}<button class="btn alt sm" data-k="${k}" data-id="${x.id}">🗑 Delete</button></div>`);
+      <button class="btn alt sm" data-hide="${x.id}" data-hk="${k}">${x.hide?"👁 Show":"🙈 Hide"}</button>${NEXTYR.includes(k)?`<button class="btn alt sm" data-nx="${x.id}" data-nk="${k}" title="Copy for next year (dates +1 year, copy stays hidden until you press Show)">⏩ Next year</button>`:""}${EDITABLE.includes(k)?`<button class="btn alt sm" data-edit="${x.id}" data-ek="${k}">✏️ Edit</button>`:""}<button class="btn alt sm" data-k="${k}" data-id="${x.id}">🗑 Delete</button></div>`);
     const lim = ADM_ALL[k] ? rows.length : ADM_LIM;
     let h = rows.slice(0, lim).join("");
     if (rows.length > ADM_LIM) h += `<button type="button" class="btn sm adm-more" data-more="${k}">${ADM_ALL[k] ? "▴ Show less" : "▾ View all (" + rows.length + ")"}</button>`;
-    if (rows.length) h = `<div class="adm-cnt">${rows.length} item${rows.length > 1 ? "s" : ""} · showing ${Math.min(lim, rows.length)}</div>` + h;
+    if (rows.length) h = `<div class="adm-cnt">${rows.length} item${rows.length > 1 ? "s" : ""} · showing ${Math.min(lim, rows.length)}${eff(k).some(x => x.hide) ? " · " + eff(k).filter(x => x.hide).length + " hidden" : ""}</div><div class="adm-tools"><button class="btn alt sm" type="button" data-bulk="showall" data-bk="${k}">👁 Show all</button><button class="btn alt sm" type="button" data-bulk="hideall" data-bk="${k}">🙈 Hide all</button>${DATED.includes(k) ? `<button class="btn alt sm" type="button" data-bulk="old" data-bk="${k}">🗓 Hide older than…</button>` : ""}</div>` + h;
     $(id).innerHTML = h;
   }
   document.querySelectorAll("#panel [data-more]").forEach(b => b.onclick = () => { ADM_ALL[b.dataset.more] = !ADM_ALL[b.dataset.more]; renderAdminLists(); });
   document.querySelectorAll("#panel [data-hide]").forEach(b => b.onclick = () => {
-    D.calEvents = eff("calEvents").map(x => x.id === b.dataset.hide ? {...x, hide:!x.hide, upd:Date.now()} : x); save(); });
+    const k = b.dataset.hk || "calEvents";
+    D[k] = eff(k).map(x => { if (x.id !== b.dataset.hide) return x; if (x.hide) { const {hide, ...r} = x; return r; } return {...x, hide:true}; }); save(); });
+  document.querySelectorAll("#panel [data-nx]").forEach(b => b.onclick = () => nextYear(b.dataset.nk, b.dataset.nx));
+  document.querySelectorAll("#panel [data-bulk]").forEach(b => b.onclick = () => {
+    const k = b.dataset.bk, m = b.dataset.bulk; let cut = "";
+    if (m === "old") { cut = prompt("Hide every item whose (last) date is BEFORE this date.\nFormat yyyy-mm-dd — nothing is deleted, you can Show them again.", today().slice(0,4) + "-01-01"); if (!cut) return; cut = cut.trim(); if (!ymd2(cut)) return toast("Use yyyy-mm-dd"); }
+    else if (!confirm(m === "hideall" ? "Hide ALL items of this list from the public site? (nothing is deleted)" : "Show ALL items of this list on the public site?")) return;
+    let n = 0;
+    D[k] = eff(k).map(x => { let want;
+      if (m === "old") { const last = lastDate(x); if (!last || last >= cut || x.hide) return x; want = true; } else want = m === "hideall";
+      if (!!x.hide === want) return x; n++; if (want) return {...x, hide:true}; const {hide, ...r} = x; return r; });
+    if (!n) return toast("Nothing to change"); save(); toast(n + " item(s) " + (m === "showall" ? "shown" : "hidden")); });
   document.querySelectorAll("#panel [data-id]").forEach(b => b.onclick = () => {
     if (!confirm("Delete this item?")) return;
     D[b.dataset.k] = eff(b.dataset.k).filter(x => x.id !== b.dataset.id); save();
@@ -1783,8 +1814,10 @@ function renderAdminLists(){
     if (v === "__custom") { v = prompt("Photo path or https link", t.photo || "images/staff/"); if (v === null) return render(); v = v.trim(); }
     t.photo = v; save();
   });
-  document.querySelectorAll("#panel [data-edit]").forEach(b => b.onclick = () => {
-    const k = b.dataset.ek, id = b.dataset.edit, stamp = (o, v) => { Object.assign(o, v); o.upd = Date.now(); save(); };
+  document.querySelectorAll("#panel [data-edit]").forEach(b => b.onclick = () => adminEdit(b.dataset.ek, b.dataset.edit));
+}
+function adminEdit(k, id){
+    const stamp = (o, v) => { Object.assign(o, v); o.upd = Date.now(); save(); };
     if (["links","resources","notices","results","forms"].includes(k)) { startEdit(k, id); return; }
     const o = (D[k]||[]).find(x => x.id === id); if (!o) return;
     if (k === "staff") return loadStaff(o);
@@ -1793,7 +1826,18 @@ function renderAdminLists(){
     if (k === "routine") return editModal("Edit schedule row", [{k:"label",l:"Item",req:1},{k:"time",l:"Time"}], o, v => stamp(o, v));
     if (k === "calEvents") return window.loadCE(o);
     if (k === "events") return editModal("Edit event", [{k:"date",l:"Event date",t:"date",req:1},{k:"title",l:"Event (Bengali text)",req:1}], o, v => stamp(o, v));
-  });
+}
+/* ⏩ Copy an item for next year: dates +1 year, years in the title bumped, PDF/poster dropped, copy starts HIDDEN, then opens in the editor */
+function nextYear(k, id){
+  const o = eff(k).find(x => x.id === id); if (!o) return;
+  const c = {...o, id:uid(), hide:true, upd:Date.now()};
+  ["date","to","until"].forEach(f => { if (c[f]) c[f] = shiftYear(c[f], 1); });
+  if (Array.isArray(c.days)) c.days = c.days.map(d => shiftYear(d, 1));
+  ["title","name"].forEach(f => { if (c[f]) c[f] = bumpYears(c[f], 1); });
+  delete c.pdf; delete c.poster;
+  D[k] = eff(k).concat(c); save();
+  toast("Copy for next year created (hidden). Fix dates/text, save, then press 👁 Show.");
+  adminEdit(k, c.id);
 }
 const SAMPLE_NOTICE = {"title": "বিদ্যালয় পুনরায় খোলার বিজ্ঞপ্তি ও সাধারণ নির্দেশাবলী", "body": "এতদ্বারা বিদ্যালয়ের সকল ছাত্র-ছাত্রী, শিক্ষক-শিক্ষিকা, গ্রন্থাগারিক, শিক্ষাকর্মী ও অভিভাবকদের জানানো যাচ্ছে যে, আগামী ১লা জুন, ২০২৬ থেকে একাদশ শ্রেণি ব্যতীত অন্য সমস্ত শ্রেণির পঠন-পাঠন ও সাধারণ কার্যক্রম যথারীতি শুরু হচ্ছে।\n\n• বিদ্যালয় শুরুর সময়: সকাল ১০:৩০ মিনিট (নির্ধারিত সময়সূচি অনুযায়ী)\n\n• একাদশ শ্রেণির জন্য বিশেষ বিজ্ঞপ্তি: একাদশ শ্রেণির ভর্তি প্রক্রিয়া সম্পন্ন হওয়ার অর্থাৎ ৪-৫ দিনের মধ্যে তাদের ক্লাস শুরুর তারিখ এই পোর্টালে পৃথকভাবে জানিয়ে দেওয়া হবে। সকলকে নিয়মিত পোর্টাল নজর রাখার অনুরোধ করা হচ্ছে।\n\n🔹 গুরুত্বপূর্ণ নির্দেশাবলী (General Guidelines)\n\nবিদ্যালয়ের শৃঙ্খলা ও পঠন-পাঠনের সুষ্ঠু পরিবেশ বজায় রাখতে নিম্নলিখিত নিয়মাবলী কঠোরভাবে মেনে চলতে হবে:\n\n⏱️ ১. প্রার্থনা সভা ও সময়ানুবর্তিতা\n\n• সমস্ত শিক্ষক-শিক্ষিকা, গ্রন্থাগারিক ,শিক্ষাকর্মী ও ছাত্র-ছাত্রীদের যথাসময়ে বিদ্যালয়ে উপস্থিত হয়ে প্রার্থনা সভায় অংশগ্রহণ করা বাধ্যতামূলক।\n\n• সকল ছাত্র-ছাত্রীকে বিদ্যালয়ের নির্ধারিত পোশাক (Uniform) পরিধান করে উপস্থিত থাকতে হবে।\n\n🎶 ২. \"বন্দে মাতরম্\" সঙ্গীত পরিবেশন\n\n• পশ্চিমবঙ্গ সরকারের নির্দেশিকা অনুযায়ী, প্রতিদিন প্রার্থনা সভায় যৌথভাবে “বন্দে মাতরম্” গান পরিবেশন করা হবে।\n\n• প্রার্থনা ও সঙ্গীত পরিবেশন শেষ হওয়ার অব্যবহিত পরেই শ্রেণিকক্ষে নিয়মিত পঠন-পাঠন শুরু হবে।\n\n📚 ৩. পঠন-পাঠন ও উপস্থিতি\n\n• ১লা জুন, ২০২৬ থেকে প্রতিটি শ্রেণির ক্লাস [একাদশ শ্রেণি ব্যতীত] পুরোদমে চালু হয়ে যাবে।\n\n• শিক্ষার্থীদের পড়াশোনার ধারাবাহিকতা বজায় রাখার জন্য প্রতিদিন নিয়মিত উপস্থিতি অত্যন্ত জরুরি।\n\n🍱 ৪. মিড-ডে মিল (Mid-Day Meal)\n\n• পঞ্চম থেকে অষ্টম শ্রেণির ছাত্র-ছাত্রীদের জন্য সরকারি নিয়মানুযায়ী Mid-Day Meal কার্যক্রম ১লা জুন থেকেই যথারীতি চালু থাকবে।\n\n⚠️ বিশেষ সতর্কবার্তা\n\nবিদ্যালয়ের প্রতিটি ছাত্র-ছাত্রীকে প্রাতিষ্ঠানিক শৃঙ্খলা, ভদ্রতা ও সময়ানুবর্তিতা বজায় রেখে নির্দিষ্ট সময়ের পূর্বে বিদ্যালয়ে উপস্থিত হওয়ার জন্য বিশেষভাবে নির্দেশ দেওয়া হচ্ছে। এতে কোনো প্রকার শিথিলতা গ্রহণযোগ্য নয়।\n\nআদেশানুসারে,\n\nপ্রধান শিক্ষক\n\nতালডাংরা ফুলমতি উচ্চ বিদ্যালয় (উচ্চ মাধ্যমিক)\n\nবাঁকুড়া"};
 $("loadSampleN").onclick = () => { $("nTitle").value = SAMPLE_NOTICE.title; $("nBody").value = SAMPLE_NOTICE.body; $("nFor").value = "general";
@@ -1961,7 +2005,7 @@ function waBuild(aud){
   const src = $("waSrc").value; let title = "", hash = "#notice";
   if (src === "ekta") { title = "রাষ্ট্রীয় একতা দিবস: আজ বিকেল ৫টায় একতা প্যারেড, তালডাংরা কমিউনিটি হল"; hash = "#ekta"; }
   else if (src === "guide") { title = "পোর্টাল ব্যবহার নির্দেশিকা – কোন অংশ কীভাবে দেখবেন"; hash = "#guide"; }
-  else if (src === "latest") { const n = (D.notices||[]).slice().sort((x,y) => (y.date||"").localeCompare(x.date||""))[0]; if (!n) { toast("No notice published yet"); return ""; } title = n.title; hash = "#notices-top"; }
+  else if (src === "latest") { const n = (D.notices||[]).filter(isOn).slice().sort((x,y) => (y.date||"").localeCompare(x.date||""))[0]; if (!n) { toast("No notice published yet"); return ""; } title = n.title; hash = "#notices-top"; }
   else { const f = D.flash || {}; if (!f.title) { toast("Save a pop-up notice first, or pick another notice"); return ""; } title = f.title; }
   if (title.length > 90) title = title.slice(0, 88).trim() + "…";
   const link = waSite() + hash, ttl = title.replace(/[*_~`]/g, "").trim();
@@ -2206,7 +2250,7 @@ const DEFAULT_RES = [
   R("trc","office","TRACES (TDS)","https://www.tdscpc.gov.in/","Form 16 / 16A, TDS statements","admin")
 ];
 function renderRes(){
-  const all = eff("resources").filter(x => safeUrl(x.url)), pub = all.filter(x => x.vis !== "admin");
+  const all = eff("resources").filter(x => safeUrl(x.url)), pub = all.filter(x => x.vis !== "admin" && isOn(x));
   const cats = RES_CATS.map(x => x[0]).concat([...new Set(all.map(x => x.cat))].filter(c => !RES_CATS.some(r => r[0] === c)));
   const tile = x => `<a class="rl" href="${safeUrl(x.url)}" target="_blank" rel="noopener"><b>${isFresh(x)?NEWT:""}${esc(x.title)}</b>${x.desc?`<span>${esc(x.desc)}</span>`:""}</a>`;
   $("resBox").innerHTML = cats.map(c => { const it = pub.filter(x => x.cat === c);
@@ -2246,7 +2290,7 @@ function startEdit(k, id){ const o = eff(k).find(x => x.id === id); if (!o) retu
 const GROUPS = [["student","ছাত্রছাত্রীদের জন্য / For Students"],["staff","শিক্ষক-শিক্ষাকর্মীদের জন্য / For Staff"],["general","সবার জন্য / For Everyone"]];
 function renderLinks(){
   $("linksBox").innerHTML = GROUPS.map(([g, label]) => {
-    const all = eff("links"), items = all.filter(x => x.group === g && safeUrl(x.url));
+    const all = eff("links"), items = all.filter(x => x.group === g && safeUrl(x.url) && isOn(x));
     return items.length ? `<h3>${label}</h3><div class="tiles">${items.map(x => `<a class="tile g-${g}" href="${safeUrl(x.url)}" target="_blank" rel="noopener"><b>${isFresh(x)?NEWT:""}${esc(x.icon||"🔗")} ${esc(x.title)}</b><span>${esc(x.desc||"")}</span></a>`).join("")}</div>` : "";
   }).join("");
 }
@@ -2318,22 +2362,22 @@ function renderExtra(){
   if ($("photoList")) $("photoList").innerHTML = PHOTOS.map(f => `<option value="images/staff/${esc(f)}">`).join("");
   if ($("photoRep")) { const used = new Set(AUTO.values()), left = PHOTOS.filter(f => !used.has(f));
     $("photoRep").textContent = PHOTOS.length ? `Photos matched by name: ${AUTO.size} of ${(D.staff||[]).length} staff. Unmatched photo files: ${left.length ? left.join(", ") : "none"}` : ""; }
-  $("galleryBox").innerHTML = (D.gallery||[]).length ? D.gallery.slice().reverse().map(g => imgUrl(g.url) ?
+  $("galleryBox").innerHTML = (D.gallery||[]).filter(isOn).length ? D.gallery.filter(isOn).slice().reverse().map(g => imgUrl(g.url) ?
     `<figure>${isFresh(g)?'<span class="tag new gnew">NEW</span>':""}<a href="${imgUrl(g.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${imgUrl(g.url)}" alt="${esc(g.caption||"School photo")}"></a>${g.caption?`<figcaption>${esc(g.caption)}</figcaption>`:""}</figure>`:"").join("")
     : `<div class="empty">শীঘ্রই ছবি যোগ করা হবে। / Photos coming soon.</div>`;
   const card = t => `<div class="item">
     ${imgUrl(photoOf(t))?`<img class="ph" loading="lazy" src="${imgUrl(photoOf(t))}" alt="" data-i="${esc((t.name||"?").trim().charAt(0))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:this.dataset.i}))">`:`<span class="ph">${esc((t.name||"?").trim().charAt(0))}</span>`}
     <div><b>${isFresh(t)?NEWT:""}${esc(t.name)}</b><span class="meta">${esc(t.post)}${t.subject?" · "+esc(t.subject):""}</span>${t.showMob&&/^\d{10}$/.test(t.mobile||"")?`<span class="meta blk">📞 <a href="tel:${esc(t.mobile)}">${esc(t.mobile)}</a></span>`:""}${t.unit==="voc"&&(t.eng||t.join)?`<span class="meta blk">${esc(t.eng||"")}${t.join?(t.eng?" · ":"")+"since "+esc(String(t.join).slice(0,4)):""}</span>`:""}</div></div>`;
-  const stf = D.staff||[], reg = stf.filter(t => t.unit !== "voc" && !t.stype), voc = stf.filter(t => t.unit === "voc");
+  const stf = (D.staff||[]).filter(isOn), reg = stf.filter(t => t.unit !== "voc" && !t.stype), voc = stf.filter(t => t.unit === "voc");
   const vl = (lv, lab) => { const g = voc.filter(t => (t.level||"VIII+") === lv); return g.length ? `<h3 class="sub">${lab}</h3><div class="staff v">${g.map(card).join("")}</div>` : ""; };
   $("staffBox").innerHTML = stf.length
     ? (reg.length ? `<div class="staff">${reg.map(card).join("")}</div>` : "")
       + STYPES.filter(s => s[0] && s[0] !== "voc").map(([k, lab]) => { const g = stf.filter(t => t.unit !== "voc" && t.stype === k); return g.length ? `<h3 class="sub">${esc(lab)}</h3><div class="staff v">${g.map(card).join("")}</div>` : ""; }).join("")
       + (voc.length ? `<h3 class="sub vh">ভোকেশনাল ইউনিট / Vocational Unit (WBSCTVE&amp;SD)</h3>` + vl("VIII+","VIII+ Level") + vl("X+2","X+2 Level") + vl("Para","Para Teachers") + vl("Support","Support Staff") : "")
     : `<div class="empty">তালিকা শীঘ্রই। / List coming soon.</div>`;
-  $("routineTbl").innerHTML = (D.routine||[]).map(r => `<tr><td>${esc(r.time)}</td><td>${esc(r.label)}</td></tr>`).join("");
-  $("ttExtra").hidden = !(D.routine||[]).length;
-  const all = (D.holidays||[]).slice().sort((a,b) => a.date.localeCompare(b.date)), t0 = today();
+  $("routineTbl").innerHTML = (D.routine||[]).filter(isOn).map(r => `<tr><td>${esc(r.time)}</td><td>${esc(r.label)}</td></tr>`).join("");
+  $("ttExtra").hidden = !(D.routine||[]).filter(isOn).length;
+  const all = (D.holidays||[]).filter(isOn).sort((a,b) => a.date.localeCompare(b.date)), t0 = today();
   const range = h => fmt(h.date) + (h.to && h.to !== h.date ? " – " + fmt(h.to) : "");
   const hs = all.filter(h => (h.to || h.date) >= t0);
   $("holidayBox").innerHTML = hs.length ? hs.map(h => `<div class="item"><div><b>${esc(h.name)}</b>
@@ -2992,15 +3036,15 @@ const HIST = [
 ];
 function eventsFor(md){
   const a = HIST.filter(h => h[0] === md).map(h => ({year:h[1], text:h[2]}));
-  (D.events||[]).filter(e => (e.date||"").slice(5) === md).forEach(e => a.push({year:+(e.date||"").slice(0,4), text:e.title}));
+  (D.events||[]).filter(isOn).filter(e => (e.date||"").slice(5) === md).forEach(e => a.push({year:+(e.date||"").slice(0,4), text:e.title}));
   return a.sort((x,y) => x.year - y.year);
 }
 function renderToday(){
   const box = $("todayBox"); if (!box) return;
   const t = localToday(), md = t.slice(5);
   const dateBn = new Date(t + "T00:00:00").toLocaleDateString("bn-IN", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
-  const ns = (D.notices||[]).filter(n => n.date <= t && (n.to || n.date) >= t);
-  const hol = (D.holidays||[]).filter(h => !h.obs && h.date <= t && (h.to || h.date) >= t);
+  const ns = (D.notices||[]).filter(isOn).filter(n => n.date <= t && (n.to || n.date) >= t);
+  const hol = (D.holidays||[]).filter(isOn).filter(h => !h.obs && h.date <= t && (h.to || h.date) >= t);
   const evs = eventsFor(md);
   const ceT = (D.calEvents||[]).filter(e => !e.hide && (Array.isArray(e.days)&&e.days.length ? e.days.includes(t) : (e.date <= t && (e.to||e.date) >= t)));
   const cHtml = ceT.map(e => { const c = esc(e.color||"#1f9d4a"); return `<div style="margin:4px 0;padding:6px 9px;border-left:5px solid ${c};background:color-mix(in srgb,${c} 14%,var(--card));border-radius:0 6px 6px 0;font-weight:600">${window.ceType(e.type)[1]} ${esc(e.title)}${safeUrl(e.link)?` <a class="btn sm" href="${safeUrl(e.link)}" target="_blank" rel="noopener">ফর্ম / Form</a>`:""}${e.note?` <span class="meta">— ${esc(e.note)}</span>`:""}</div>`; }).join("");
@@ -3231,7 +3275,7 @@ $("resetViews").onclick = () => { D.views = {}; $("viewDefs").dataset.f = ""; sa
 const MP_LINK = "https://prabirdangar-web.github.io/xi_mp_test/";
 const dayName = d => { try { return new Date(d + "T00:00:00").toLocaleDateString("en-GB", {weekday:"long"}); } catch(e) { return ""; } };
 function renderMp(){
-  const m = D.mpTest || {}, rows = (m.rows||[]).slice().sort((a,b) => (a.date||"").localeCompare(b.date||"") || (a.time||"").localeCompare(b.time||""));
+  const m = D.mpTest || {}, allRows = (m.rows||[]).slice().sort((a,b) => (a.date||"").localeCompare(b.date||"") || (a.time||"").localeCompare(b.time||"")), rows = allRows.filter(isOn);
   const link = safeUrl(m.link || MP_LINK);
   const has = m.title || m.range || m.note || m.poster || m.pdf || rows.length;
   $("mpBox").innerHTML = has ? `<div class="item"><div><b>${esc(m.title || "Class X MP (SE) 2027 Selection Test – Programme")}</b>
@@ -3242,9 +3286,11 @@ ${safeUrl(m.pdf)?`<div class="acts">${pdfBtn(m.pdf, "Programme PDF")}</div>`:""}
     ${rows.length?`<table class="t mp"><tr><th>তারিখ / Date</th><th>বার / Day</th><th>সময় / Time</th><th>বিষয় / Subject</th></tr>${rows.map(r => `<tr><td>${fmt(r.date)}</td><td><span class="dfl">${esc(dayName(r.date))}</span><span class="dsh">${esc(dayName(r.date).slice(0,3))}</span></td><td>${esc((r.time||"").replace(/\s*([–-])\s*/g,"$1"))}</td><td>${isFresh(r)?NEWT:""}${esc(r.subject)}</td></tr>`).join("")}</table>`:""}`
     : `<div class="empty">প্রোগ্রাম শীঘ্রই প্রকাশিত হবে। / Programme will be published soon.</div>`;
   const al = $("mpList"); if (!al) return;
-  al.innerHTML = rows.map(r => `<div class="item"><div><b>${esc(r.subject)}</b><span class="meta">${fmt(r.date)} ${esc(dayName(r.date))} ${esc(r.time||"")}</span></div><button class="btn alt sm" data-mpedit="${esc(r.id)}">✏️ Edit</button><button class="btn alt sm" data-mpdel="${esc(r.id)}">🗑 Delete</button></div>`).join("");
+  al.innerHTML = allRows.map(r => `<div class="item${r.hide?" is-hid":""}"><div><b>${r.hide?"🙈 ":""}${esc(r.subject)}</b><span class="meta">${fmt(r.date)} ${esc(dayName(r.date))} ${esc(r.time||"")}${r.hide?" · HIDDEN from public":""}</span></div><button class="btn alt sm" data-mphide="${esc(r.id)}">${r.hide?"👁 Show":"🙈 Hide"}</button><button class="btn alt sm" data-mpedit="${esc(r.id)}">✏️ Edit</button><button class="btn alt sm" data-mpdel="${esc(r.id)}">🗑 Delete</button></div>`).join("");
   al.querySelectorAll("[data-mpedit]").forEach(b => b.onclick = () => { const row = ((D.mpTest||{}).rows||[]).find(x => x.id === b.dataset.mpedit); if (!row) return;
     editModal("Edit exam row", [{k:"subject",l:"Subject",req:1},{k:"date",l:"Date",t:"date",req:1},{k:"time",l:"Time"}], row, v => { Object.assign(row, v, {upd:Date.now()}); save(); }); });
+  al.querySelectorAll("[data-mphide]").forEach(b => b.onclick = () => {
+    D.mpTest = {...(D.mpTest||{}), rows:((D.mpTest||{}).rows||[]).map(x => x.id !== b.dataset.mphide ? x : (x.hide ? (({hide, ...r}) => r)(x) : {...x, hide:true}))}; save(); });
   al.querySelectorAll("[data-mpdel]").forEach(b => b.onclick = () => { if (!confirm("Delete this exam row?")) return;
     D.mpTest = {...(D.mpTest||{}), rows:((D.mpTest||{}).rows||[]).filter(x => x.id !== b.dataset.mpdel)}; save(); });
 }
@@ -3336,7 +3382,7 @@ function exTablesHtml(ex, cf){
   return h ? `<div class="exside">${h}</div>` : "";
 }
 function exMainHtml(ex, cf){
-  let rows = (ex.rows || []).slice(); if (cf !== "ALL") rows = rows.filter(r => r.cls === cf);
+  let rows = (ex.rows || []).filter(isOn); if (cf !== "ALL") rows = rows.filter(r => r.cls === cf);
   rows.sort((a,b) => (a.date||"").localeCompare(b.date||"") || exCi(a.cls) - exCi(b.cls));
   if (!rows.length) return `<div class="empty">কোনো তথ্য নেই। / No entries.</div>`;
   if (cf !== "ALL") return `<table class="t exm"><tr><th>তারিখ / Date</th><th>বার / Day</th><th>বিষয় / Subject</th></tr>${rows.map(r => `<tr><td>${fmt(r.date)}</td><td>${esc(dayName(r.date))}</td><td>${esc(r.subject)}</td></tr>`).join("")}</table>`;
@@ -3350,7 +3396,7 @@ function renderExams(){
   if (!list.length) { box.innerHTML = `<div class="empty">পরীক্ষার রুটিন শীঘ্রই প্রকাশিত হবে। / Exam time table will be published soon.</div>`; return; }
   if (!list.some(e => e.id === EX_SEL)) { EX_SEL = list[list.length - 1].id; EX_CF = "ALL"; }
   const ex = list.find(e => e.id === EX_SEL);
-  const cls = [...new Set((ex.rows || []).map(r => r.cls))].sort((a,b) => exCi(a) - exCi(b));
+  const cls = [...new Set((ex.rows || []).filter(isOn).map(r => r.cls))].sort((a,b) => exCi(a) - exCi(b));
   if (EX_CF !== "ALL" && !cls.includes(EX_CF)) EX_CF = "ALL";
   const fmLine = EX_CF !== "ALL" ? (() => { const r = exTbl(ex.t1).find(x => exClsN(x[0]) === EX_CF); return r ? `<div class="exfm">Class ${esc(EX_CF)} — F.M: ${esc(r[1]||"")} · Time: ${esc(r[2]||"")}</div>` : ""; })() : "";
   box.innerHTML =
@@ -3386,7 +3432,7 @@ function renderExAdmin(){
   const e = exaCur(), box = $("exList");
   if (!e) { box.innerHTML = `<div class="meta">Select an exam (or save a new one) to add and edit its timetable rows.</div>`; return; }
   const rows = (e.rows || []).slice().sort((a,b) => (a.date||"").localeCompare(b.date||"") || exCi(a.cls) - exCi(b.cls));
-  box.innerHTML = `<div class="adm-cnt">${rows.length} row(s)</div>` + rows.map(r => `<div class="item"><div><b>${esc(r.subject)}</b><span class="meta">Class ${esc(r.cls)} · ${fmt(r.date)} ${esc(dayName(r.date))}</span></div><button class="btn alt sm" data-exedit="${esc(r.id)}">✏️ Edit</button><button class="btn alt sm" data-exdel="${esc(r.id)}">🗑 Delete</button></div>`).join("");
+  box.innerHTML = `<div class="adm-cnt">${rows.length} row(s)</div>` + rows.map(r => `<div class="item${r.hide?" is-hid":""}"><div><b>${r.hide?"🙈 ":""}${esc(r.subject)}</b><span class="meta">Class ${esc(r.cls)} · ${fmt(r.date)} ${esc(dayName(r.date))}${r.hide?" · HIDDEN from public":""}</span></div><button class="btn alt sm" data-exhide="${esc(r.id)}">${r.hide?"👁 Show":"🙈 Hide"}</button><button class="btn alt sm" data-exedit="${esc(r.id)}">✏️ Edit</button><button class="btn alt sm" data-exdel="${esc(r.id)}">🗑 Delete</button></div>`).join("");
 }
 const exSaveList = list => { D.exams = list; save(); };
 $("exSel").onchange = () => { EXA_ID = $("exSel").value; fillEx(); renderExAdmin(); };
@@ -3398,6 +3444,10 @@ $("exSaveD").onclick = () => {
     t1Title: $("exT1Title").value.trim(), t2Title: $("exT2Title").value.trim(), t1: $("exT1").value.trim(), t2: $("exT2").value.trim(), published: $("exPub").checked, upd: Date.now()};
   if (old) list[list.indexOf(old)] = o; else list.push(o);
   EXA_ID = o.id; EXA_FILLED = o.id; exSaveList(list); };
+$("exNext").onclick = () => { const e = exaCur(); if (!e) return toast("Select an exam first");
+  const c = {...e, id: uid(), title: bumpYears(e.title, 1), published: false, upd: Date.now(), rows: (e.rows || []).map((r, i) => ({...r, id: uid() + "n" + i, date: shiftYear(r.date, 1)}))};
+  if (e.short) c.short = bumpYears(e.short, 1); if (e.signDate) c.signDate = shiftYear(e.signDate, 1);
+  EXA_ID = c.id; EXA_FILLED = null; exSaveList([...(D.exams || []), c]); toast("Copy created (hidden). Week-days change every year – fix the dates, then tick “Show to public”."); };
 $("exDel").onclick = () => { const e = exaCur(); if (!e) return toast("Select an exam first"); if (!confirm("Delete the whole exam time table “" + e.title + "”?")) return;
   EXA_ID = ""; exSaveList((D.exams || []).filter(x => x.id !== e.id)); };
 function exAddRows(items){ const e = exaCur(); if (!e) return toast("Save the exam details first, then add rows"); let n = 0;
@@ -3410,6 +3460,7 @@ $("exBulkBtn").onclick = () => { const items = [], bad = [];
     if (d && cls.length && a[2]) items.push({date: d, cls, subject: a[2]}); else bad.push(l); });
   if (bad.length) return toast("Check line: " + bad[0].slice(0, 40)); exAddRows(items); $("exBulk").value = ""; };
 $("exList").onclick = e => { const x = exaCur(); if (!x) return; const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.exhide) { exSaveList((D.exams || []).map(z => z.id === x.id ? {...z, rows: z.rows.map(r => r.id !== b.dataset.exhide ? r : (r.hide ? (({hide, ...q}) => q)(r) : {...r, hide:true}))} : z)); return; }
   if (b.dataset.exedit) { const row = (x.rows || []).find(r => r.id === b.dataset.exedit); if (!row) return;
     editModal("Edit timetable row", [{k:"subject",l:"Subject",req:1},{k:"cls",l:"Class (e.g. VIII)",req:1},{k:"date",l:"Date",t:"date",req:1}], row, v => { const c = exClsN(v.cls); if (!c) return toast("Invalid class");
       exSaveList((D.exams || []).map(z => z.id === x.id ? {...z, upd: Date.now(), rows: z.rows.map(r => r.id === row.id ? {...r, subject: v.subject, cls: c, date: v.date} : r)} : z)); }); }
@@ -3798,14 +3849,14 @@ setInterval(() => { try { renderRtDay(); } catch(e) {} }, 60000);
   function maps(){
     const H={},O={},V={},X={};
     const add=(map,k,name)=>{(map[k]=map[k]||[]).push(name)};
-    (typeof D!=="undefined"&&D.holidays||[]).forEach(h=>{
+    (typeof D!=="undefined"&&D.holidays||[]).filter(isOn).forEach(h=>{
       if(!h.date)return;
       const end=h.to&&h.to>h.date?h.to:h.date;
       for(let d=parse(h.date),e=parse(end),n=0;d<=e&&n<60;d=new Date(d.getTime()+864e5),n++) add(h.obs?O:H,toIso(d),h.name);
     });
-    (typeof D!=="undefined"&&D.events||[]).forEach(e=>{if(e.date)add(V,e.date,e.title||e.name||"Event")});
+    (typeof D!=="undefined"&&D.events||[]).filter(isOn).forEach(e=>{if(e.date)add(V,e.date,e.title||e.name||"Event")});
     /* Class X Test Exam (MP programme) - shown to every visitor */
-    ((typeof D!=="undefined"&&!(D.tabVis&&D.tabVis.mptest===false)&&(D.mpTest||{}).rows)||[]).forEach(r=>{
+    ((typeof D!=="undefined"&&!(D.tabVis&&D.tabVis.mptest===false)&&(D.mpTest||{}).rows)||[]).filter(isOn).forEach(r=>{
       if(!r.date)return;
       add(X,r.date,"Class X Test Exam: "+(r.subject||"")+(r.time?" ("+String(r.time).replace(/\s*([–-])\s*/g,"$1")+")":""));
     });
@@ -3854,7 +3905,7 @@ setInterval(() => { try { renderRtDay(); } catch(e) {} }, 60000);
     $("calInfo").innerHTML=`<b>${E(fmtD(sel))}</b>`+(items.length?items.map(E).join("<br>"):(dow===0?"রবিবার – সাপ্তাহিক ছুটি":"কার্যদিবস / Working day"));
     // month holiday list
     const pre=vy+"-"+pad(vm+1)+"-",rows=[];
-    (typeof D!=="undefined"&&D.holidays||[]).forEach(x=>{
+    (typeof D!=="undefined"&&D.holidays||[]).filter(isOn).forEach(x=>{
       const end=x.to&&x.to>x.date?x.to:x.date;
       if(x.date&&x.date.slice(0,7)<=pre.slice(0,7)&&end.slice(0,7)>=pre.slice(0,7)){
         const f=x.date<pre+"01"?pre+"01":x.date;
@@ -4395,13 +4446,13 @@ document.addEventListener('fbdone',function(){setTimeout(close,3000)})})();
   show(G.some(function(g){return g[0]===saved})?saved:"home");
   function drawDash(){
     var el=document.getElementById("admDashIn"); if(!el||typeof D==="undefined") return;
-    var A=function(x){return x||[]}, fr=function(x){return A(x).filter(isFresh).length};
+    var A=function(x){return (x||[]).filter(function(i){return !(i&&i.hide)})}, fr=function(x){return A(x).filter(isFresh).length};
     var st=A(D.staff), a=D.admission||{}, f=D.flash||{}, mp=A((D.mpTest||{}).rows);
     var cards=[["📢","Notices",A(D.notices).length,fr(D.notices),"notice"],["🎓","Results",A(D.results).length,fr(D.results),"result"],["🖼️","Photos",A(D.gallery).length,fr(D.gallery),"result"],["👥","Staff",st.length,fr(st),"staff"],["🏖","Holidays",A(D.holidays).length,0,"hol"],["📝","Exam rows",mp.length,0,"notice"]];
     var chip=function(on,label){return '<span class="dchip '+(on?"on":"off")+'">'+(on?"● ":"○ ")+label+'</span>'};
     var rec=A(D.notices).slice().sort(function(x,y){return (y.date||"").localeCompare(x.date||"")}).slice(0,4);
     el.innerHTML='<div class="dgrid">'+cards.map(function(c){return '<button type="button" class="dcard" data-go="'+c[4]+'"><span class="di">'+c[0]+'</span><b>'+c[2]+'</b><span>'+c[1]+(c[3]?' <i class="dnew">'+c[3]+' new</i>':'')+'</span></button>'}).join("")+'</div>'
-     +'<h4 class="dh">Site status</h4><div class="dchips">'+chip(f.on&&f.title,"Pop-up notice")+chip(!!D.ticker,"Top ticker")+chip(a.open&&a.title,"Admission open")+chip(!!(D.resRem&&D.resRem.text),"Result remark")+chip(!!(D.regRoutine),"Permanent routine")+'</div>'
+     +'<h4 class="dh">Site status</h4><div class="dchips">'+chip(f.on&&f.title,"Pop-up notice")+chip(!!D.ticker&&!D.tkHide,"Top ticker")+chip(a.open&&a.title,"Admission open")+chip(!!(D.resRem&&D.resRem.text),"Result remark")+chip(!!(D.regRoutine),"Permanent routine")+'</div>'
      +'<h4 class="dh">Quick actions</h4><div class="dact"><button type="button" class="btn" data-go="home">Pop-up / Ticker</button><button type="button" class="btn" data-go="notice">Add notice</button><button type="button" class="btn" data-go="staff">Add staff</button><button type="button" class="btn" data-go="result">Add result / photo</button><button type="button" class="btn alt" data-go="hol">Holidays</button></div>'
      +'<h4 class="dh">Latest notices</h4>'+(rec.length?rec.map(function(n){return '<div class="drow"><b>'+esc(n.title)+'</b><span>'+fmt(n.date)+'</span></div>'}).join(""):'<p class="meta">No notices yet.</p>');
     [].forEach.call(el.querySelectorAll("[data-go]"),function(b){b.onclick=function(){show(b.dataset.go)}});
