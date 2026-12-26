@@ -118,6 +118,7 @@ h2.sec:first-child{margin-top:0}
 .pp{display:flex;align-items:center;gap:8px;margin-left:auto}.pp img{width:40px;height:40px;border-radius:50%;object-fit:cover}.pp label{margin:0;font-size:12px}.pp .addph{display:none;background:#b3261e}.pp.miss .addph{display:inline-block}.pp select{max-width:190px}
 .meta{font-size:12px;color:var(--mut)}
 .tag{display:inline-block;font-size:11px;border-radius:3px;padding:0 6px;background:var(--line);color:var(--ink);margin-right:4px}
+.holnav{display:flex;gap:6px;align-items:center;margin:4px 0}.holnav b{flex:1;text-align:center}.holnav button{font:inherit;font-weight:700;padding:3px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;cursor:pointer}
 #holAll{font-size:12px;line-height:1.25}#holAll td{padding:2px 7px;vertical-align:top}#holAll td:first-child{overflow-wrap:anywhere}#holAll td:last-child{font-weight:600;font-size:11.5px}
 #holAll tr:nth-child(even) td{background:color-mix(in srgb,var(--bg) 55%,var(--card))}
 #holAll tr.mh td{background:var(--mar);color:#fff;font-weight:700;padding:2px 7px;font-size:11.5px;text-align:left}
@@ -1004,6 +1005,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
 
       <h2 class="sec" id="holidays" data-opt="hol" style="--c:var(--c-routine)">ছুটি / Holidays</h2>
       <div data-opt="hol"><h3>আসন্ন ছুটি / Upcoming holidays</h3>
+      <div class="holnav"><button type="button" id="holPrev" aria-label="আগের মাস / Previous month">‹</button><b id="holMonth"></b><button type="button" id="holNext" aria-label="পরের মাস / Next month">›</button><button type="button" id="holMore"></button></div>
       <div class="list" id="holidayBox" style="--c:var(--c-routine)"></div>
       <details class="box" style="padding:0"><summary>সারা বছরের তালিকা / Full list</summary><table class="t" id="holAll"></table></details></div>
 
@@ -2390,10 +2392,21 @@ function renderExtra(){
   $("ttExtra").hidden = !(D.routine||[]).filter(isOn).length;
   const all = (D.holidays||[]).filter(isOn).sort((a,b) => a.date.localeCompare(b.date)), t0 = today();
   const range = h => fmt(h.date) + (h.to && h.to !== h.date ? " – " + fmt(h.to) : "");
-  const hs = all.filter(h => (h.to || h.date) >= t0);
+  window.holShift = window.holShift || 0; window.holAllOn = window.holAllOn || false;
+  const paintHol = () => {
+  const d0 = new Date(+t0.slice(0,4), +t0.slice(5,7) - 1 + holShift, 1);
+  const ym = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0");
+  const hs = all.filter(h => holAllOn ? (h.to || h.date) >= t0 : h.date.slice(0,7) <= ym && (h.to || h.date).slice(0,7) >= ym);
+  $("holMonth").textContent = holAllOn ? "সব আসন্ন / All upcoming" : d0.toLocaleDateString("en-GB", {month:"long", year:"numeric"});
+  $("holMore").textContent = holAllOn ? "মাস / Month" : "সব / All";
   $("holidayBox").innerHTML = hs.length ? hs.map(h => `<div class="item"><div><b>${esc(h.name)}</b>
     <span class="meta">${isFresh(h)?NEWT:""}${!h.obs && h.date <= t0 ? '<span class="tag new">চলছে / Ongoing</span>' : ""}${h.obs?'<span class="tag">Observation day · school open</span>':""}${range(h)}</span></div></div>`).join("")
-    : `<div class="empty">কোনো আসন্ন ছুটি নেই। / No upcoming holidays listed.</div>`;
+    : `<div class="empty">এই মাসে কোনো ছুটি নেই। / No holidays this month.</div>`;
+};
+  $("holPrev").onclick = () => { holShift--; holAllOn = false; paintHol(); };
+  $("holNext").onclick = () => { holShift++; holAllOn = false; paintHol(); };
+  $("holMore").onclick = () => { holAllOn = !holAllOn; holShift = 0; paintHol(); };
+  paintHol();
   const sh = d => new Date(d).toLocaleDateString("en-GB", {day:"2-digit", month:"short"}), sy = d => new Date(d).getFullYear();
   const crange = h => h.to && h.to !== h.date ? sh(h.date) + "–" + sh(h.to) : sh(h.date);
   let lastY = "";
