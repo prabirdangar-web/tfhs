@@ -1313,6 +1313,7 @@ window.ceType=function(k){return window.CE_TYPES.filter(function(t){return t[0]=
       <div>Preview: <span class="ce-prev" id="cePrev">Event</span></div>
       <p><button class="btn alt" id="ceSumm" type="button">📝 Example: fill 3rd Summative 2026 (Sundays off)</button></p>
       <p><button class="btn" id="ceNotice26" type="button">📅 Add ALL events of Notice 01-12-2026 to public calendar (one click)</button> <span class="meta">MP / XII form fill-up, V–IX results, promotion &amp; new admission – they also blink in the top ticker on the opening page until each final date, then disappear automatically.</span></p>
+      <p><button class="btn" id="ceCal27" type="button">📅 Add 2027 Students' Week + Admission dates to calendar (one click)</button> <span class="meta">Students' Week 01–08 Jan 2027 and the dates of Admission Memorandum 502-SED (23-11-2026).</span></p>
       <p><button class="btn" id="ceAdd" type="button">Add event</button> <button class="btn alt" id="ceCancel" type="button" style="display:none">Cancel edit</button></p>
       <div id="ceList"></div>
     </fieldset>
@@ -3153,6 +3154,28 @@ $("ceNotice26").onclick = () => {
   });
   if (!n) return toast("সব ইভেন্ট আগেই যোগ করা আছে / Already added");
   D.calEvents = cur; save(); toast(n + " টি ইভেন্ট ক্যালেন্ডার ও প্রথম পাতার ticker-এ যোগ হচ্ছে… / " + n + " events added (blink till final date)");
+};
+/* one-click: Students' Week 2027 + Admission Memorandum 2027 dates -> public school calendar (fixed ids, so no duplicates) */
+$("ceCal27").onclick = () => {
+  const W = "Students' Week ২০২৭", E = "প্রাক-প্রাথমিক–অষ্টম: ", S = " | নবম–দ্বাদশ: ";
+  const L = [
+    ["c27-sw1","01/01/2027",W+" – দিন ১: বিদ্যালয় কর্তৃপক্ষ নির্ধারিত কর্মসূচি","program",""],
+    ["c27-sw2","02/01/2027",W+" – দিন ২: উদ্বোধন ও বই বিতরণ","program",E+"প্রধান শিক্ষকের ভাষণ, নতুন শ্রেণিতে বরণ, মার্কশিট ও সার্টিফিকেট, বই-খাতা-পোশাক বিতরণ, গ্রুপ ফটো, যোগ ও সঙ্গীত, NMV পোর্টালে রেজিস্ট্রেশন"+S+"উদ্বোধন, বরণ, গ্রুপ ফটো, পাঠ্যবই বিতরণ, বিদ্যালয়ের ঐতিহ্য, স্বাস্থ্যবিধি ও NMV, পোস্টার প্রদর্শন, যোগ ও সঙ্গীত", true],
+    ["c27-sw4","04/01/2027",W+" – দিন ৩: শিশুবান্ধব শ্রেণিকক্ষ ও জীবন দক্ষতা","program",E+"ছাত্র প্রোফাইল, বাল সংসদ, শ্রেণিকক্ষ সাজানো, গ্রন্থাগার, শিশু সুরক্ষা, পরিবেশ কার্যক্রম"+S+"বাল সংসদ, বাল্যবিবাহ ও শিশু অধিকার বিষয়ে পোস্টার-বিতর্ক, জীবন দক্ষতা, স্থানীয় প্রতিষ্ঠান পরিদর্শন"],
+    ["c27-sw5","05/01/2027",W+" – দিন ৪: অভিভাবক সভা (V–VIII) / কেরিয়ার গাইডেন্স (IX–XII)","program",E+"অভিভাবক সভা, চারা রোপণ, Eco Club, মক ড্রিল ও অগ্নি সুরক্ষা, পোস্টার প্রদর্শন"+S+"কেরিয়ার গাইডেন্স পোর্টাল (RIASEC), আলোচনা সভা, স্থানীয় কারিগরের সঙ্গে আলাপ, কম্পিউটারের প্রাথমিক পাঠ", true],
+    ["c27-sw6","06/01/2027",W+" – দিন ৫: শিক্ষামূলক কার্যক্রম ও STEM","program",E+"পঠন, গণিত খেলা, লেখা, আঁকা-আবৃত্তি-গান-নাচ, কুইজ, বিতর্ক (VI–VIII), যোগ, হস্তশিল্প, মানসিক স্বাস্থ্য, PRASHAST"+S+"STEM প্রদর্শনী ও পরীক্ষা, পরিবেশ অডিট, মডেল তৈরি, প্রতিবন্ধী-সহায়ক পরিকাঠামো আলোচনা, PRASHAST"],
+    ["c27-sw7","07/01/2027",W+" – দিন ৬: শিক্ষামূলক ভ্রমণ ও সচেতনতা","program",E+"স্থানীয় দর্শনীয় স্থান পরিদর্শন, পরিচ্ছন্নতা অভিযান ও র‍্যালি, ভর্তির জন্য বাড়ি বাড়ি প্রচার"+S+"ITI/পলিটেকনিক/কলেজ/সরকারি দপ্তর পরিদর্শন, পেশাজীবীদের আমন্ত্রণ, ছাত্র প্রোফাইল"],
+    ["c27-sw8","08/01/2027",W+" – দিন ৭: মেলা ও সমাপনী / অভিভাবক সভা (IX–XII)","program",E+"স্বাস্থ্য পরীক্ষা শিবির, FLN ও Reading Mela, প্রদর্শনী, সাংস্কৃতিক ও ক্রীড়া অনুষ্ঠান, Food Festival"+S+"বুলিং ও অনলাইন সুরক্ষা, লিঙ্গ সমতা, My Aim চার্ট, ডিজিটাল ও আর্থিক দক্ষতা, Food Festival, খেলাধুলা, অভিভাবক সভা", true],
+    ["c27-adm-rep","31/01/2027","ভর্তি ২০২৭: অবর বিদ্যালয় পরিদর্শকের (SI/S) কমপ্লায়েন্স রিপোর্ট জমার শেষ দিন","admission","DI-কে রিপোর্ট; স্মারক নং 502-SED"]
+  ];
+  const cur = eff("calEvents").slice(), have = new Set(cur.map(x => x.id)); let n = 0;
+  L.forEach(([id, dt, title, type, note, tick]) => {
+    if (have.has(id)) return;
+    const days = ceExpand(dt, "", "", false); if (!days.length) return;
+    cur.push({id, date:days[0], to:days.length > 1 ? days[days.length-1] : "", title, type, color:window.ceType(type)[3], note, days, dtext:dt, noSun:false, tick:!!tick, link:"", upd:Date.now()}); n++;
+  });
+  if (!n) return toast("সব তারিখ আগেই যোগ করা আছে / Already added");
+  D.calEvents = cur; save(); toast(n + " টি ইভেন্ট ক্যালেন্ডারে যোগ হচ্ছে… / " + n + " events added");
 };
 $("ceType").value = "other"; $("ceColor").value = window.ceType("other")[3]; cePreview();
 $("ceSumm").onclick = () => { ceReset();
